@@ -359,6 +359,10 @@ export function WorldGame() {
   const activeBlocker = getActivePhaseBlocker(state.phase);
   const knowsShortcut = state.memory.includes('asked_sharma');
   const rained = state.eventId === 'sudden_rain';
+  const waitedOutRain = state.log.some((l) =>
+    l.text.includes('Took shelter from the sudden rain'),
+  );
+  const showActiveRain = rained && !waitedOutRain;
   const crossingJam = state.eventId === 'crossing_jam';
 
   const [popupOpen, setPopupOpen] = useState(false);
@@ -366,6 +370,18 @@ export function WorldGame() {
   const [isAutoWalking, setIsAutoWalking] = useState(false);
   const [travelVehicle, setTravelVehicle] = useState<TransportId | null>(null);
   const [displayMinutes, setDisplayMinutes] = useState<number>(state.minutes);
+  const [showRestToast, setShowRestToast] = useState(false);
+  const prevForcedRestRef = useRef(state.forcedRestOccurred);
+
+  useEffect(() => {
+    if (!prevForcedRestRef.current && state.forcedRestOccurred) {
+      setShowRestToast(true);
+    }
+    if (!state.forcedRestOccurred) {
+      setShowRestToast(false);
+    }
+    prevForcedRestRef.current = state.forcedRestOccurred;
+  }, [state.forcedRestOccurred]);
 
   // Refs updated at 60 FPS inside rAF — zero React re-renders per frame
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -1371,9 +1387,20 @@ export function WorldGame() {
         </g>
       </svg>
 
-      {/* Screen-wide subtle rain streaks during sudden_rain */}
-      {rained && (
+      {/* Screen-wide subtle rain streaks while rain is actively pouring */}
+      {showActiveRain && (
         <div className="rain-overlay fixed inset-0 pointer-events-none opacity-30 z-10" />
+      )}
+
+      {/* Visible toast when energy hit 0 and forced rest triggered (+10 min, +20 energy) */}
+      {showRestToast && (
+        <button
+          type="button"
+          onClick={() => setShowRestToast(false)}
+          className="fixed left-1/2 top-4 -translate-x-1/2 z-30 rounded-xl border-2 border-ink bg-brick px-4 py-2 text-xs font-extrabold text-cream shadow-[3px_3px_0_#222831] cursor-pointer"
+        >
+          Exhausted! Forced rest taken: +10 min, +20 energy (tap to dismiss)
+        </button>
       )}
 
       {/* Time pressure: subtle amber/brick edge vignette as 9:30 nears */}

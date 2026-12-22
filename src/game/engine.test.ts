@@ -109,6 +109,12 @@ describe('each transport reaches an ending', () => {
     const doubleCall = applyChoice(afterCall, { type: 'CALL_ROHAN' });
     expect(doubleCall).toBe(afterCall);
 
+    // Calling Rohan past Beat 1 (e.g. during event/chai/kaka/lastLeg/gate) is a no-op
+    const pastBeat1: GameState = { ...createInitialState(45), phase: 'chai', battery: 30 };
+    expect(applyChoice(pastBeat1, { type: 'CALL_ROHAN' })).toBe(pastBeat1);
+    expect(applyChoice({ ...pastBeat1, phase: 'event' }, { type: 'CALL_ROHAN' }).battery).toBe(30);
+    expect(applyChoice({ ...pastBeat1, phase: 'gate' }, { type: 'CALL_ROHAN' }).battery).toBe(30);
+
     const afterBike = applyChoice(afterCall, {
       type: 'CHOOSE_TRANSPORT',
       transport: 'bike',
@@ -451,6 +457,22 @@ describe('energy penalties, forced rest, double-click, seed & save', () => {
     expect(afterZero.minutes).toBe(40 + 15 + 10); // walking penalty + 10m rest
     expect(afterZero.energy).toBe(20);
     expect(afterZero.forcedRestOccurred).toBe(true);
+  });
+
+  it('keeps shortcut muddy after waiting under shelter in sudden_rain', () => {
+    const end = runChoices(createInitialState(61), [
+      { type: 'START' },
+      { type: 'PICK_ITEM', item: 'tiffin' },
+      { type: 'CHOOSE_TRANSPORT', transport: 'bus', nextEventId: 'sudden_rain' },
+      { type: 'CHOOSE_EVENT_OPTION', optionId: 'wait' },
+      { type: 'ASK_SHARMA' },
+      { type: 'LEAVE_CHAI' },
+      { type: 'RESOLVE_KAKA', help: false },
+      { type: 'RESOLVE_LAST_LEG', route: 'shortcut' },
+    ]);
+    expect(end.log.some((l) => l.text.includes('Took shelter from the sudden rain'))).toBe(true);
+    expect(end.minutes).toBe(40 + 10 + 2 + 8); // muddy shortcut still 8m
+    expect(end.energy).toBe(80 - 15 - 15); // muddy shortcut still -15E
   });
 
   it('prevents double-click re-application across phases', () => {

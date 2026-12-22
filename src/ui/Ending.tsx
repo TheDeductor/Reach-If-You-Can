@@ -110,6 +110,9 @@ export function Ending() {
             <div className="text-xs text-ink/65">
               <span className="font-bold uppercase tracking-wider">Invigilator Note:</span>{' '}
               {state.memory.length > 0 ? state.memory.map((t) => t.replace(/_/g, ' ')).join(' · ') : 'No special tags'}
+              {state.forcedRestOccurred && (
+                <span className="ml-2 font-bold text-brick">· Forced rest taken</span>
+              )}
             </div>
             <button
               type="button"

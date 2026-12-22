@@ -186,6 +186,8 @@ export function CenterScene() {
   const resolveKaka = useGameStore((s) => s.resolveKaka);
   const resolveLastLeg = useGameStore((s) => s.resolveLastLeg);
   const submitGatePlea = useGameStore((s) => s.submitGatePlea);
+  const gatePleaHint = useGameStore((s) => s.gatePleaHint);
+  const clearGatePleaHint = useGameStore((s) => s.clearGatePleaHint);
   const enterGate = useGameStore((s) => s.enterGate);
   const eventNarration = useGameStore((s) => s.eventNarration);
   const eventOffline = useGameStore((s) => s.eventOffline);
@@ -443,10 +445,14 @@ export function CenterScene() {
             type="text"
             maxLength={200}
             value={pleaInput}
-            onChange={(e) => setPleaInput(e.target.value)}
+            onChange={(e) => {
+              setPleaInput(e.target.value);
+              if (gatePleaHint) clearGatePleaHint();
+            }}
             placeholder="Sir bas 2 minute late ho gaya, exam hai..."
             className="w-full rounded-lg border-2 border-ink bg-white px-3 py-2 text-sm"
           />
+          {gatePleaHint && <p className="text-xs font-bold text-brick">{gatePleaHint}</p>}
           <button
             type="submit"
             disabled={actionLock || aiBusy}
@@ -479,12 +485,21 @@ export function CenterScene() {
 
 export function Game() {
   const resetGame = useGameStore((s) => s.resetGame);
-  const rained = useGameStore((s) => s.state.eventId === 'sudden_rain');
+  const rained = useGameStore((s) => {
+    if (s.state.eventId !== 'sudden_rain') return false;
+    return !s.state.log.some((l) => l.text.includes('Took shelter from the sudden rain'));
+  });
+  const forcedRest = useGameStore((s) => s.state.forcedRestOccurred);
 
   return (
     <div className="classic-ui relative h-screen max-h-screen overflow-hidden bg-cream text-ink p-3 flex flex-col gap-3">
       {rained && (
         <div className="rain-overlay fixed inset-0 pointer-events-none opacity-25 z-40" />
+      )}
+      {forcedRest && (
+        <div className="fixed left-1/2 top-3 -translate-x-1/2 z-50 rounded-lg border-2 border-ink bg-brick px-3 py-1 text-xs font-extrabold text-cream shadow-[2px_2px_0_#222831]">
+          Exhausted! Forced rest taken (+10m, +20E)
+        </div>
       )}
 
       <header className="relative z-10 flex items-center justify-between rounded-xl border-2 border-ink bg-white px-4 py-2 shadow-[2px_2px_0_#222831]">

@@ -150,6 +150,7 @@ interface GameStore {
   eventNarration: string | null;
   eventOffline: boolean;
   bargainHint: string | null;
+  gatePleaHint: string | null;
   saathiAdvice: string | null;
   saathiOffline: boolean;
   endingReport: ReportResult | null;
@@ -158,6 +159,7 @@ interface GameStore {
   deltaSeq: number;
 
   setPhoneOpen: (open: boolean) => void;
+  clearGatePleaHint: () => void;
   startGame: () => void;
   resetGame: () => void;
   pickItem: (item: PackItem) => void;
@@ -186,6 +188,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       Pick<
         GameStore,
         | 'bargainHint'
+        | 'gatePleaHint'
         | 'saathiAdvice'
         | 'saathiOffline'
         | 'endingReport'
@@ -270,6 +273,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         : null,
     eventOffline: initialState.phase === 'event' && initialState.eventId !== null,
     bargainHint: null,
+    gatePleaHint: null,
     saathiAdvice: null,
     saathiOffline: false,
     endingReport:
@@ -281,6 +285,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     deltaSeq: 0,
 
     setPhoneOpen: (open) => set({ phoneOpen: open }),
+    clearGatePleaHint: () => set({ gatePleaHint: null }),
 
     startGame: () =>
       withLock(() => {
@@ -309,6 +314,7 @@ export const useGameStore = create<GameStore>((set, get) => {
           {
             phoneOpen: false,
             bargainHint: null,
+            gatePleaHint: null,
             saathiAdvice: null,
             saathiOffline: false,
             endingReport: null,
@@ -379,16 +385,64 @@ export const useGameStore = create<GameStore>((set, get) => {
             energy: next.energy,
             battery: next.battery,
             phase: next.phase,
-            routes:
-              next.phase === 'transport'
-                ? getTransportSummary(next).map((r) => ({
-                    label: r.label,
-                    rupees: r.rupees,
-                    minutes: r.minutes,
-                    energyCost: r.energyCost,
-                    available: r.available,
-                  }))
-                : [],
+            routes: (() => {
+              if (next.phase === 'transport') {
+                return getTransportSummary(next).map((r) => ({
+                  label: r.label,
+                  rupees: r.rupees,
+                  minutes: r.minutes,
+                  energyCost: r.energyCost,
+                  available: r.available,
+                }));
+              }
+              if (next.phase === 'chai') {
+                return [
+                  {
+                    label: 'Chai + Bun (+15 energy)',
+                    rupees: '₹15',
+                    minutes: 5,
+                    energyCost: 0,
+                    available: !next.chaiBought && next.money >= 15,
+                  },
+                  {
+                    label: 'Ask Sharma ji for shortcut',
+                    rupees: '₹0',
+                    minutes: 2,
+                    energyCost: 0,
+                    available: !next.memory.includes('asked_sharma'),
+                  },
+                  {
+                    label: 'Continue without stopping',
+                    rupees: '₹0',
+                    minutes: 0,
+                    energyCost: 0,
+                    available: true,
+                  },
+                ];
+              }
+              if (next.phase === 'lastLeg') {
+                const tired = next.energy < 25;
+                const rained = next.eventId === 'sudden_rain';
+                const scBase = rained ? 8 : 5;
+                return [
+                  {
+                    label: 'Main Road',
+                    rupees: '₹0',
+                    minutes: tired ? 15 : 10,
+                    energyCost: 10,
+                    available: true,
+                  },
+                  {
+                    label: rained ? 'Shortcut (muddy)' : 'Shortcut gali',
+                    rupees: '₹0',
+                    minutes: tired ? Math.ceil(scBase * 1.5) : scBase,
+                    energyCost: rained ? 15 : 8,
+                    available: next.memory.includes('asked_sharma'),
+                  },
+                ];
+              }
+              return [];
+            })(),
           },
           { advice: fallbackAdvice },
         );
@@ -702,12 +756,17 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     submitGatePlea: async (plea) => {
       if (get().actionLock || get().aiBusy) return;
+      const trimmed = plea.trim();
+      if (trimmed.length === 0) {
+        set({ gatePleaHint: 'Type a quick plea to Guard Yadav first.' });
+        return;
+      }
       const prev = get().state;
-      const next = applyChoice(prev, { type: 'SUBMIT_GATE_PLEA', plea });
+      const next = applyChoice(prev, { type: 'SUBMIT_GATE_PLEA', plea: trimmed });
       if (next === prev) return;
 
       const fbLine = getYadavFallback('plea_rejected');
-      set({ aiBusy: true, actionLock: true });
+      set({ aiBusy: true, actionLock: true, gatePleaHint: null });
       commit(next, {
         npcId: 'yadav',
         line: 'Ghadi dekh raha hoon...',
@@ -723,7 +782,7 @@ export const useGameStore = create<GameStore>((set, get) => {
             situation: 'Student arrived between 9:31 and 9:35 AM without helping Kaka. Gate stays SHUT.',
             decision: 'reject',
             memory: next.memory,
-            playerText: plea || 'Sir please gate khol dijiye!',
+            playerText: trimmed,
           },
           { reply: fbLine, tone: 'neutral' },
         );

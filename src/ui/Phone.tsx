@@ -39,7 +39,9 @@ export function Phone() {
   if (!phoneOpen) return null;
 
   const isDead = state.battery === 0;
-  const canCallRohan = !state.rohanCalled && state.battery >= ROHAN_CALL_BATTERY_COST;
+  const canStillTakeBike = state.phase === 'transport' || state.phase === 'bargain';
+  const canCallRohan =
+    canStillTakeBike && !state.rohanCalled && state.battery >= ROHAN_CALL_BATTERY_COST;
   const canAskSaathi = state.battery >= SAATHI_BATTERY_COST;
   const canUsePowerbank = state.item === 'powerbank' && !state.itemUsed;
 
@@ -114,7 +116,9 @@ export function Phone() {
               <p className="mt-1 text-xs text-ink/75">
                 {state.rohanCalled
                   ? 'Already called! Picking Rohan’s bike will not charge battery again.'
-                  : 'Wake Rohan up early so he keeps the bike ready (₹50 fuel still applies).'}
+                  : !canStillTakeBike
+                    ? 'Transport already chosen — Rohan call is no longer needed.'
+                    : 'Wake Rohan up early so he keeps the bike ready (₹50 fuel still applies).'}
               </p>
               <button
                 type="button"
@@ -124,9 +128,11 @@ export function Phone() {
               >
                 {state.rohanCalled
                   ? 'Rohan already called'
-                  : canCallRohan
-                    ? `Call Rohan (-${ROHAN_CALL_BATTERY_COST}% battery)`
-                    : `Need ${ROHAN_CALL_BATTERY_COST}% battery`}
+                  : !canStillTakeBike
+                    ? 'Bike unavailable now'
+                    : canCallRohan
+                      ? `Call Rohan (-${ROHAN_CALL_BATTERY_COST}% battery)`
+                      : `Need ${ROHAN_CALL_BATTERY_COST}% battery`}
               </button>
             </div>
           </div>

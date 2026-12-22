@@ -136,6 +136,25 @@ export function getSaathiFallback(state: GameState): string {
         : '';
     return `${fastestText}${energyText}. Time left: ${Math.max(0, 80 - state.minutes)} min, cash ₹${state.money}.`;
   }
+  if (state.phase === 'chai') {
+    const left = Math.max(0, 80 - state.minutes);
+    const shortcutNote = state.memory.includes('asked_sharma')
+      ? 'Shortcut already unlocked!'
+      : 'Shortcut poochhna free (+2 min) hai aur end mein time bachata hai.';
+    return `Chai + bun ₹15 (+5 min, +15 energy) agar energy kam hai. ${shortcutNote} (${left} min left)`;
+  }
+  if (state.phase === 'lastLeg') {
+    const tired = state.energy < 25;
+    const rained = state.eventId === 'sudden_rain';
+    const mainMin = tired ? 15 : 10;
+    if (state.memory.includes('asked_sharma')) {
+      const scBase = rained ? 8 : 5;
+      const scMin = tired ? Math.ceil(scBase * 1.5) : scBase;
+      const scE = rained ? 15 : 8;
+      return `Main road ${mainMin} min (-10E), Shortcut ${scMin} min (-${scE}E${rained ? ', muddy!' : ''}). Time left: ${Math.max(0, 80 - state.minutes)} min.`;
+    }
+    return `Main road ${mainMin} min (-10E). Shortcut lock hai kyunki Sharma ji se nahi poocha.`;
+  }
   const left = 80 - state.minutes;
   if (left <= 10) {
     return `Sirf ${Math.max(0, left)} min bache hain! Expensive ho par fastest option lo aur battery bacha ke rakho.`;

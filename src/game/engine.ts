@@ -311,9 +311,7 @@ export function applyChoice(state: GameState, choice: Choice): GameState {
       if (
         state.rohanCalled ||
         state.battery < ROHAN_CALL_BATTERY_COST ||
-        state.phase === 'title' ||
-        state.phase === 'pack' ||
-        state.phase === 'ending'
+        (state.phase !== 'transport' && state.phase !== 'bargain')
       ) {
         return state;
       }
