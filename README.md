@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://reachifyoucan.netlify.app/"><strong>▶ Play it free in your browser</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/TheDeductor/Reach-If-You-Can/blob/main/reach-if-you-can-demo.mp4"><strong>🎬 Watch 84s Narrated Demo (MP4)</strong></a>
+  <a href="https://drive.google.com/file/d/1uu2qkfs9NRGr1X3jhTuTGfOdlsVXZE8P/view?usp=sharing"><strong>🎬 Watch 84s Narrated Demo (Video)</strong></a>
 </p>
 
 <p align="center">
@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/TheDeductor/Reach-If-You-Can/blob/main/reach-if-you-can-demo.mp4">
-    <img src="docs/demo-preview.gif" alt="Reach If You Can — 84s Gameplay Demo Preview (click to watch MP4 with audio)" width="100%" />
+  <a href="https://drive.google.com/file/d/1uu2qkfs9NRGr1X3jhTuTGfOdlsVXZE8P/view?usp=sharing">
+    <img src="docs/demo-preview.gif" alt="Reach If You Can — 84s Gameplay Demo Preview (click to watch full video with audio)" width="100%" />
   </a>
 </p>
 
