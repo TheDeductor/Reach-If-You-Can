@@ -265,51 +265,51 @@ export interface BuildingSpec {
  */
 export const BUILDINGS: readonly BuildingSpec[] = [
   // --- 1. HOME AREA ---
-  { id: 'b-home', label: 'HOME', x: 2.2, y: 1.5, w: 3.4, d: 2.7, h: 52, roof: '#FFF4DC', left: '#F3E3C2', right: '#DAC49E', awning: '#B5472F', kind: 'home', collides: true },
-  { id: 'b-h-south', x: 3.0, y: 9.0, w: 3.2, d: 2.5, h: 46, roof: '#D9A77F', left: '#FFF4DC', right: '#DEC8A1', awning: '#1F7A4D', kind: 'house', collides: true },
-  { id: 'b-h-east', x: 9.2, y: 1.5, w: 3.2, d: 2.5, h: 60, roof: '#E2CBA4', left: '#FFF4DC', right: '#D4BC93', awning: '#B5472F', kind: 'house', collides: true },
-  { id: 'b-h-s2', x: 8.6, y: 9.4, w: 3.4, d: 2.6, h: 48, roof: '#B5472F', left: '#F5E4C3', right: '#D5BD93', awning: '#F4B400', kind: 'corner_shop', collides: true },
+  { id: 'b-home', label: 'HOME', x: 2.2, y: 1.5, w: 3.4, d: 2.7, h: 52, roof: '#FFFFFF', left: '#F6F7F8', right: '#E2E6EA', awning: '#B5472F', kind: 'home', collides: true },
+  { id: 'b-h-south', x: 3.0, y: 9.0, w: 3.2, d: 2.5, h: 46, roof: '#C9D2DA', left: '#FFFFFF', right: '#E2E6EA', awning: '#1F7A4D', kind: 'house', collides: true },
+  { id: 'b-h-east', x: 9.2, y: 1.5, w: 3.2, d: 2.5, h: 60, roof: '#ECEFF1', left: '#FFFFFF', right: '#D9E0E6', awning: '#B5472F', kind: 'house', collides: true },
+  { id: 'b-h-s2', x: 8.6, y: 9.4, w: 3.4, d: 2.6, h: 48, roof: '#B5472F', left: '#F6F7F8', right: '#D9E0E6', awning: '#F4B400', kind: 'corner_shop', collides: true },
 
   // --- 2. AUTO STAND & BUS STOP ---
-  { id: 'b-stand', label: 'AUTO STAND', x: 14.8, y: 3.8, w: 4.0, d: 2.2, h: 30, roof: '#1F7A4D', left: '#F4B400', right: '#C99500', kind: 'stand', collides: true },
-  { id: 'b-stand-s', x: 14.2, y: 12.2, w: 3.2, d: 2.4, h: 44, roof: '#D9C5A0', left: '#FFF4DC', right: '#D5BC93', awning: '#1F7A4D', kind: 'corner_shop', collides: true },
-  { id: 'b-corr-1n', x: 21.8, y: 8.2, w: 3.2, d: 2.6, h: 58, roof: '#B5472F', left: '#FFF4DC', right: '#DAC49E', awning: '#F4B400', kind: 'house', collides: true },
-  { id: 'b-corr-1s', x: 18.2, y: 15.6, w: 3.2, d: 2.4, h: 46, roof: '#E8D5B3', left: '#FFF4DC', right: '#DAC49E', awning: '#B5472F', kind: 'house', collides: true },
+  { id: 'b-stand', label: 'AUTO STAND', x: 14.8, y: 3.8, w: 4.0, d: 2.2, h: 30, roof: '#1F7A4D', left: '#F4B400', right: '#C78E00', kind: 'stand', collides: true },
+  { id: 'b-stand-s', x: 14.2, y: 12.2, w: 3.2, d: 2.4, h: 44, roof: '#ECEFF1', left: '#FFFFFF', right: '#D9E0E6', awning: '#1F7A4D', kind: 'corner_shop', collides: true },
+  { id: 'b-corr-1n', x: 21.8, y: 8.2, w: 3.2, d: 2.6, h: 58, roof: '#B5472F', left: '#FFFFFF', right: '#E2E6EA', awning: '#F4B400', kind: 'house', collides: true },
+  { id: 'b-corr-1s', x: 18.2, y: 15.6, w: 3.2, d: 2.4, h: 46, roof: '#ECEFF1', left: '#FFFFFF', right: '#E2E6EA', awning: '#B5472F', kind: 'house', collides: true },
 
   // --- 3. RAIL CROSSING ---
-  { id: 'b-cabin', label: 'CROSSING', x: 28.6, y: 14.8, w: 2.6, d: 2.2, h: 34, roof: '#3B424D', left: '#FFF4DC', right: '#DAC49E', kind: 'crossing_cabin', collides: true },
-  { id: 'b-cross-w', x: 19.6, y: 20.6, w: 3.0, d: 2.4, h: 50, roof: '#C9B38C', left: '#FFF4DC', right: '#DAC49E', awning: '#1F7A4D', kind: 'house', collides: true },
-  { id: 'b-cross-e', x: 29.0, y: 21.0, w: 3.0, d: 2.6, h: 56, roof: '#B5472F', left: '#FFF4DC', right: '#D8C29D', awning: '#F4B400', kind: 'corner_shop', collides: true },
+  { id: 'b-cabin', label: 'CROSSING', x: 28.6, y: 14.8, w: 2.6, d: 2.2, h: 34, roof: '#3B424D', left: '#FFFFFF', right: '#E2E6EA', kind: 'crossing_cabin', collides: true },
+  { id: 'b-cross-w', x: 19.6, y: 20.6, w: 3.0, d: 2.4, h: 50, roof: '#C9D2DA', left: '#FFFFFF', right: '#E2E6EA', awning: '#1F7A4D', kind: 'house', collides: true },
+  { id: 'b-cross-e', x: 29.0, y: 21.0, w: 3.0, d: 2.6, h: 56, roof: '#B5472F', left: '#FFFFFF', right: '#D9E0E6', awning: '#F4B400', kind: 'corner_shop', collides: true },
 
   // --- 4. CHAI TAPRI (SHARMA JI) ---
-  { id: 'b-chai', label: 'SHARMA CHAI', x: 13.6, y: 27.6, w: 3.2, d: 2.6, h: 32, roof: '#4B5563', left: '#B5472F', right: '#8C3522', awning: '#1F7A4D', kind: 'tapri', collides: true },
-  { id: 'b-chai-e', x: 24.4, y: 27.8, w: 3.2, d: 2.6, h: 64, roof: '#D6B88D', left: '#FFF4DC', right: '#DEC8A1', awning: '#B5472F', kind: 'house', collides: true },
-  { id: 'b-corr-2w', x: 15.6, y: 33.6, w: 3.4, d: 2.6, h: 48, roof: '#E2CBA4', left: '#FFF4DC', right: '#D4BC93', awning: '#F4B400', kind: 'corner_shop', collides: true },
-  { id: 'b-corr-2s', x: 22.4, y: 37.8, w: 3.2, d: 2.5, h: 52, roof: '#B5472F', left: '#FFF4DC', right: '#DAC49E', awning: '#1F7A4D', kind: 'house', collides: true },
+  { id: 'b-chai', label: 'SHARMA CHAI', x: 13.6, y: 27.6, w: 3.2, d: 2.6, h: 32, roof: '#4B5563', left: '#B5472F', right: '#8A3320', awning: '#1F7A4D', kind: 'tapri', collides: true },
+  { id: 'b-chai-e', x: 24.4, y: 27.8, w: 3.2, d: 2.6, h: 64, roof: '#ECEFF1', left: '#FFFFFF', right: '#E2E6EA', awning: '#B5472F', kind: 'house', collides: true },
+  { id: 'b-corr-2w', x: 15.6, y: 33.6, w: 3.4, d: 2.6, h: 48, roof: '#ECEFF1', left: '#FFFFFF', right: '#D9E0E6', awning: '#F4B400', kind: 'corner_shop', collides: true },
+  { id: 'b-corr-2s', x: 22.4, y: 37.8, w: 3.2, d: 2.5, h: 52, roof: '#B5472F', left: '#FFFFFF', right: '#E2E6EA', awning: '#1F7A4D', kind: 'house', collides: true },
 
   // --- 5. HOSPITAL TURN (KAKA) ---
-  { id: 'b-hospital', label: 'CIVIL HOSPITAL', x: 29.8, y: 31.2, w: 4.8, d: 3.4, h: 74, roof: '#E8E3D5', left: '#B5472F', right: '#913825', awning: '#1F7A4D', kind: 'hospital', collides: true },
-  { id: 'b-hosp-s', x: 29.4, y: 41.8, w: 3.4, d: 2.6, h: 48, roof: '#D9C5A0', left: '#FFF4DC', right: '#D8C29D', awning: '#F4B400', kind: 'house', collides: true },
+  { id: 'b-hospital', label: 'CIVIL HOSPITAL', x: 29.8, y: 31.2, w: 4.8, d: 3.4, h: 74, roof: '#F6F7F8', left: '#B5472F', right: '#8A3320', awning: '#1F7A4D', kind: 'hospital', collides: true },
+  { id: 'b-hosp-s', x: 29.4, y: 41.8, w: 3.4, d: 2.6, h: 48, roof: '#ECEFF1', left: '#FFFFFF', right: '#D9E0E6', awning: '#F4B400', kind: 'house', collides: true },
 
   // --- 6. FINAL TURN & CORNER SHOP (between Main Road and Gali Shortcut!) ---
-  { id: 'b-corner-fork', label: 'CORNER SHOP', x: 37.2, y: 35.4, w: 3.4, d: 2.6, h: 52, roof: '#F0DEC0', left: '#FFF4DC', right: '#DAC49E', awning: '#1F7A4D', kind: 'corner_shop', collides: true },
-  { id: 'b-gali-island', x: 45.2, y: 41.8, w: 2.8, d: 2.0, h: 42, roof: '#E8D5B3', left: '#FFF4DC', right: '#DAC49E', awning: '#F4B400', kind: 'corner_shop', collides: true },
-  { id: 'b-final-s', x: 38.6, y: 46.2, w: 3.6, d: 2.6, h: 58, roof: '#B5472F', left: '#FFF4DC', right: '#D5BD93', awning: '#1F7A4D', kind: 'house', collides: true },
-  { id: 'b-final-s2', x: 44.4, y: 49.4, w: 3.2, d: 2.6, h: 50, roof: '#D9C5A0', left: '#FFF4DC', right: '#DAC49E', awning: '#F4B400', kind: 'house', collides: true },
+  { id: 'b-corner-fork', label: 'CORNER SHOP', x: 37.2, y: 35.4, w: 3.4, d: 2.6, h: 52, roof: '#F6F7F8', left: '#FFFFFF', right: '#E2E6EA', awning: '#1F7A4D', kind: 'corner_shop', collides: true },
+  { id: 'b-gali-island', x: 45.2, y: 41.8, w: 2.8, d: 2.0, h: 42, roof: '#ECEFF1', left: '#FFFFFF', right: '#E2E6EA', awning: '#F4B400', kind: 'corner_shop', collides: true },
+  { id: 'b-final-s', x: 38.6, y: 46.2, w: 3.6, d: 2.6, h: 58, roof: '#B5472F', left: '#FFFFFF', right: '#D9E0E6', awning: '#1F7A4D', kind: 'house', collides: true },
+  { id: 'b-final-s2', x: 44.4, y: 49.4, w: 3.2, d: 2.6, h: 50, roof: '#ECEFF1', left: '#FFFFFF', right: '#E2E6EA', awning: '#F4B400', kind: 'house', collides: true },
 
   // --- 7. COLLEGE GATE & EXAM HALL (positioned behind arch so arch + Yadav stay in foreground) ---
-  { id: 'b-college-l', label: 'EXAM HALL · 9:30', x: 50.8, y: 41.2, w: 4.8, d: 3.0, h: 86, roof: '#B5472F', left: '#FFF4DC', right: '#DFC7A0', awning: '#1F7A4D', kind: 'college', collides: true },
-  { id: 'b-gali-north', x: 47.6, y: 36.2, w: 3.6, d: 2.4, h: 48, roof: '#C9B38C', left: '#FFF4DC', right: '#DAC49E', awning: '#B5472F', kind: 'house', collides: true },
+  { id: 'b-college-l', label: 'EXAM HALL · 9:30', x: 50.8, y: 41.2, w: 4.8, d: 3.0, h: 86, roof: '#B5472F', left: '#FFFFFF', right: '#D9E0E6', awning: '#1F7A4D', kind: 'college', collides: true },
+  { id: 'b-gali-north', x: 47.6, y: 36.2, w: 3.6, d: 2.4, h: 48, roof: '#C9D2DA', left: '#FFFFFF', right: '#E2E6EA', awning: '#B5472F', kind: 'house', collides: true },
 
   // --- Compound walls lining stretches so street feels enclosed ---
-  { id: 'w1', x: 6.0, y: 3.2, w: 2.8, d: 0.5, h: 14, roof: '#DAC49E', left: '#FFF4DC', right: '#C9B38C', kind: 'wall', collides: true },
-  { id: 'w2', x: 12.6, y: 4.5, w: 1.9, d: 0.5, h: 14, roof: '#DAC49E', left: '#FFF4DC', right: '#C9B38C', kind: 'wall', collides: true },
-  { id: 'w3', x: 25.2, y: 12.0, w: 2.6, d: 0.5, h: 14, roof: '#B5472F', left: '#C95A40', right: '#8C3522', kind: 'wall', collides: true },
-  { id: 'w4', x: 21.8, y: 30.8, w: 2.2, d: 0.5, h: 14, roof: '#B5472F', left: '#C95A40', right: '#8C3522', kind: 'wall', collides: true },
-  { id: 'w5', x: 34.4, y: 35.8, w: 2.4, d: 0.5, h: 14, roof: '#DAC49E', left: '#FFF4DC', right: '#C9B38C', kind: 'wall', collides: true },
-  { id: 'w6', x: 48.0, y: 46.8, w: 0.5, d: 2.2, h: 14, roof: '#B5472F', left: '#C95A40', right: '#8C3522', kind: 'wall', collides: true },
-  { id: 'w7', x: 52.2, y: 44.0, w: 0.6, d: 3.2, h: 20, roof: '#B5472F', left: '#C95A40', right: '#8C3522', kind: 'wall', collides: true },
-  { id: 'w8', x: 52.2, y: 52.4, w: 0.6, d: 3.2, h: 20, roof: '#B5472F', left: '#C95A40', right: '#8C3522', kind: 'wall', collides: true },
+  { id: 'w1', x: 6.0, y: 3.2, w: 2.8, d: 0.5, h: 14, roof: '#E2E6EA', left: '#FFFFFF', right: '#C9D2DA', kind: 'wall', collides: true },
+  { id: 'w2', x: 12.6, y: 4.5, w: 1.9, d: 0.5, h: 14, roof: '#E2E6EA', left: '#FFFFFF', right: '#C9D2DA', kind: 'wall', collides: true },
+  { id: 'w3', x: 25.2, y: 12.0, w: 2.6, d: 0.5, h: 14, roof: '#B5472F', left: '#CC5D44', right: '#8A3320', kind: 'wall', collides: true },
+  { id: 'w4', x: 21.8, y: 30.8, w: 2.2, d: 0.5, h: 14, roof: '#B5472F', left: '#CC5D44', right: '#8A3320', kind: 'wall', collides: true },
+  { id: 'w5', x: 34.4, y: 35.8, w: 2.4, d: 0.5, h: 14, roof: '#E2E6EA', left: '#FFFFFF', right: '#C9D2DA', kind: 'wall', collides: true },
+  { id: 'w6', x: 48.0, y: 46.8, w: 0.5, d: 2.2, h: 14, roof: '#B5472F', left: '#CC5D44', right: '#8A3320', kind: 'wall', collides: true },
+  { id: 'w7', x: 52.2, y: 44.0, w: 0.6, d: 3.2, h: 20, roof: '#B5472F', left: '#CC5D44', right: '#8A3320', kind: 'wall', collides: true },
+  { id: 'w8', x: 52.2, y: 52.4, w: 0.6, d: 3.2, h: 20, roof: '#B5472F', left: '#CC5D44', right: '#8A3320', kind: 'wall', collides: true },
 ];
 
 export const COLLIDERS: readonly IsoCollider[] = BUILDINGS.filter((b) => b.collides).map((b) => ({
@@ -399,11 +399,11 @@ export const WORLD_PROPS: readonly WorldPropSpec[] = [
   // Parked vehicles
   { id: 'auto1', kind: 'parked_auto', x: 18.6, y: 6.6 },
   { id: 'auto2', kind: 'parked_auto', x: 19.8, y: 7.4 },
-  { id: 'sc1', kind: 'scooter', x: 7.2, y: 4.2, color: '#B5472F' },
+  { id: 'sc1', kind: 'scooter', x: 7.2, y: 4.2, color: '#F4B400' },
   { id: 'sc2', kind: 'scooter', x: 14.8, y: 8.2, color: '#1F7A4D' },
   { id: 'sc3', kind: 'scooter', x: 22.2, y: 15.6, color: '#F4B400' },
   { id: 'sc4', kind: 'scooter', x: 33.0, y: 35.8, color: '#1F7A4D' },
-  { id: 'sc5', kind: 'scooter', x: 43.2, y: 40.6, color: '#B5472F' },
+  { id: 'sc5', kind: 'scooter', x: 43.2, y: 40.6, color: '#F4B400' },
 
   // Cows (resting near Hospital Turn, standing near Home bend)
   { id: 'cow1', kind: 'cow_resting', x: 29.2, y: 38.8 },

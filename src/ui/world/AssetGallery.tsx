@@ -25,7 +25,7 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border-2 border-ink bg-[#FFFDF7] p-3 shadow-[3px_3px_0_#222831] flex flex-col items-center">
+    <div className="rounded-xl border-2 border-ink bg-white p-3 shadow-[3px_3px_0_#222831] flex flex-col items-center">
       <svg viewBox={viewBox} className="w-full h-36 overflow-visible">
         {children}
       </svg>
@@ -38,7 +38,7 @@ function Card({
 
 export function AssetGallery() {
   return (
-    <main className="min-h-screen bg-cream text-ink p-6">
+    <main className="min-h-screen bg-[#F6F7F8] text-ink p-6">
       <header className="max-w-6xl mx-auto flex items-center justify-between border-b-2 border-dashed border-ink/30 pb-4 mb-6">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-brick">
@@ -46,13 +46,13 @@ export function AssetGallery() {
           </p>
           <h1 className="text-4xl font-extrabold">Every Inline SVG Asset</h1>
           <p className="text-xs text-ink/70 mt-1">
-            Palette: #FFF4DC · #F4B400 · #1F7A4D · #B5472F · #222831 — zero image files, zero external deps
+            Palette: #FFFFFF · #F6F7F8 · #ECEFF1 · #F4B400 · #1F7A4D · #B5472F · #222831 — zero image files, zero external deps
           </p>
         </div>
         <div className="flex items-center gap-2">
           <a
             href="/"
-            className="rounded-xl border-2 border-ink bg-auto-green px-4 py-2 text-sm font-bold text-cream shadow-[3px_3px_0_#222831]"
+            className="rounded-xl border-2 border-ink bg-auto-green px-4 py-2 text-sm font-bold text-white shadow-[3px_3px_0_#222831]"
           >
             Open 2.5D Game
           </a>
@@ -80,23 +80,23 @@ export function AssetGallery() {
               <PlayerSprite facing={-1} />
             </Card>
             <Card label="Raju (Auto Driver)" viewBox="-45 -68 90 80">
-              <ellipse rx="11" ry="5.5" fill="#222831" opacity="0.22" />
+              <ellipse rx="11" ry="5.5" fill="#C2CBD3" opacity="0.8" />
               <NpcArt id="raju" />
             </Card>
             <Card label="Rohan (Friend)" viewBox="-45 -68 90 80">
-              <ellipse rx="11" ry="5.5" fill="#222831" opacity="0.22" />
+              <ellipse rx="11" ry="5.5" fill="#C2CBD3" opacity="0.8" />
               <NpcArt id="rohan" />
             </Card>
             <Card label="Sharma ji (Chai)" viewBox="-45 -68 90 80">
-              <ellipse rx="11" ry="5.5" fill="#222831" opacity="0.22" />
+              <ellipse rx="11" ry="5.5" fill="#C2CBD3" opacity="0.8" />
               <NpcArt id="sharma" />
             </Card>
             <Card label="Kaka (Civil Hospital)" viewBox="-45 -68 90 80">
-              <ellipse rx="11" ry="5.5" fill="#222831" opacity="0.22" />
+              <ellipse rx="11" ry="5.5" fill="#C2CBD3" opacity="0.8" />
               <NpcArt id="kaka" />
             </Card>
             <Card label="Guard Yadav" viewBox="-45 -68 90 80">
-              <ellipse rx="11" ry="5.5" fill="#222831" opacity="0.22" />
+              <ellipse rx="11" ry="5.5" fill="#C2CBD3" opacity="0.8" />
               <NpcArt id="yadav" />
             </Card>
             <Card label="Pedestrian 1" viewBox="-40 -52 80 62">
@@ -143,8 +143,11 @@ export function AssetGallery() {
             <Card label="City Bus" viewBox="-50 -48 100 60">
               <VehicleSprite kind="bus" />
             </Card>
-            <Card label="Auto Rickshaw" viewBox="-40 -48 80 60">
+            <Card label="Auto Rickshaw (Facing Right)" viewBox="-35 -48 70 58">
               <VehicleSprite kind="own" />
+            </Card>
+            <Card label="Auto Rickshaw (Facing Left)" viewBox="-35 -48 70 58">
+              <VehicleSprite kind="own" facing={-1} />
             </Card>
             <Card label="Rohan's Bike" viewBox="-36 -48 72 60">
               <VehicleSprite kind="bike" />
@@ -171,8 +174,11 @@ export function AssetGallery() {
             <Card label="Street Lamp" viewBox="-30 -68 60 80">
               <PropArt kind="street_lamp" />
             </Card>
-            <Card label="Scooter" viewBox="-28 -36 56 48">
-              <PropArt kind="scooter" color="#B5472F" />
+            <Card label="Scooter (Yellow)" viewBox="-26 -46 52 56">
+              <PropArt kind="scooter" color="#F4B400" />
+            </Card>
+            <Card label="Scooter (Green)" viewBox="-26 -46 52 56">
+              <PropArt kind="scooter" color="#1F7A4D" />
             </Card>
             <Card label="Resting Cow" viewBox="-32 -36 64 48">
               <PropArt kind="cow_resting" />

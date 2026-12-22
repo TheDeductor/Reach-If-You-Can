@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GATE_CLOSE_MINUTES, TransportId, formatTime } from '../../game/state';
 import { useGameStore } from '../../store/gameStore';
 import { Dialogue } from '../Dialogue';
@@ -140,6 +140,11 @@ export function WorldGame() {
   knowsShortcutRef.current = knowsShortcut;
 
   // Detect phase transitions for 1.5s display-only vehicle travel animation
+  // Re-sort the depth layer before paint when the phase or event changes.
+  useLayoutEffect(() => {
+    sortDepthChildren(depthLayerRef.current);
+  }, [state.phase, state.eventId]);
+
   const prevPhaseRef = useRef(state.phase);
   const prevMinutesRef = useRef(state.minutes);
   useEffect(() => {

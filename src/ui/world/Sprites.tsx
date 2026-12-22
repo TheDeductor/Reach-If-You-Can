@@ -2,21 +2,30 @@ import { TransportId } from '../../game/state';
 import { isoToScreen } from './iso';
 import { PhaseBlockerSpec, PropKind, WorldNpcSpec } from './layout';
 import { CollegeGateLandmark, IsoBuilding } from './Landmarks';
+import {
+  BRICK,
+  BRICK_DARK,
+  BRICK_LIGHT,
+  COOL_DARK,
+  COOL_DEEP,
+  GLASS,
+  GREEN,
+  GREEN_DARK,
+  GREEN_LIGHT,
+  INK,
+  MIST,
+  OFF,
+  SHADOW,
+  SKIN,
+  SKIN_DARK,
+  SLATE,
+  WHITE,
+  WOOD,
+  YELLOW,
+  YELLOW_DARK,
+} from './palette';
 
 export { IsoBuilding };
-
-// Strictly 5-color palette: #FFF4DC #F4B400 #1F7A4D #B5472F #222831
-const CREAM = '#FFF4DC';
-const YELLOW = '#F4B400';
-const YELLOW_DARK = '#C78E00';
-const GREEN = '#1F7A4D';
-const GREEN_LIGHT = '#2B935E';
-const GREEN_DARK = '#145534';
-const BRICK = '#B5472F';
-const BRICK_DARK = '#8A3320';
-const INK = '#222831';
-const SLATE = '#3B424D';
-const GLASS = '#C8DCE3';
 
 /** Multi-cube 2.5D isometric neem/small tree matching reference sheet */
 export function BlockyTreeSprite({ big }: { big: boolean }) {
@@ -49,7 +58,7 @@ export function BlockyTreeSprite({ big }: { big: boolean }) {
 
   return (
     <g transform={`scale(${s})`}>
-      <ellipse rx="22" ry="10" fill={INK} opacity="0.18" />
+      <ellipse rx="22" ry="10" fill={SHADOW} opacity="0.75" />
       <g className="tree-sway">
         <rect x="-4.5" y="-28" width="9" height="28" rx="1.5" fill="#6E4B32" stroke={INK} strokeWidth="1.6" />
         {cube(-13, -34, 12)}
@@ -65,23 +74,24 @@ export function BlockyTreeSprite({ big }: { big: boolean }) {
 export function PlayerSprite({ walking = false, facing = 1 }: { walking?: boolean; facing?: 1 | -1 }) {
   return (
     <g className={walking ? 'iso-walking' : undefined}>
-      <ellipse rx="13" ry="6.5" fill={INK} opacity="0.26" />
+      <ellipse rx="13" ry="6.5" fill={SHADOW} opacity="0.75" />
       <g transform={`scale(${facing}, 1)`}>
         <g className="iso-leg-a">
           <rect x="-5" y="-14" width="4.4" height="13" rx="1.8" fill={SLATE} stroke={INK} strokeWidth="1.2" />
-          <rect x="-5.5" y="-2.5" width="6.5" height="3.2" rx="1.2" fill={CREAM} stroke={INK} strokeWidth="1" />
+          <rect x="-5.5" y="-2.5" width="6.5" height="3.2" rx="1.2" fill={WHITE} stroke={INK} strokeWidth="1" />
         </g>
         <g className="iso-leg-b">
           <rect x="0.6" y="-14" width="4.4" height="13" rx="1.8" fill={SLATE} stroke={INK} strokeWidth="1.2" />
-          <rect x="0.2" y="-2.5" width="6.5" height="3.2" rx="1.2" fill={CREAM} stroke={INK} strokeWidth="1" />
+          <rect x="0.2" y="-2.5" width="6.5" height="3.2" rx="1.2" fill={WHITE} stroke={INK} strokeWidth="1" />
         </g>
         <g className="iso-body">
           {/* Brick backpack + shoulder strap */}
           <rect x="-12.5" y="-31" width="7" height="15" rx="2.2" fill={BRICK} stroke={INK} strokeWidth="1.6" />
-          <rect x="-8.2" y="-31" width="16.4" height="18.5" rx="4" fill={CREAM} stroke={INK} strokeWidth="2" />
+          <rect x="-8.2" y="-31" width="16.4" height="18.5" rx="4" fill={WHITE} stroke={INK} strokeWidth="2" />
           <line x1="-5" y1="-30" x2="-4" y2="-16" stroke={BRICK_DARK} strokeWidth="2" />
-          {/* Arms */}
+          {/* Arms + green notebook */}
           <rect x="7" y="-28" width="3.8" height="11" rx="1.6" fill="#E3B18A" stroke={INK} strokeWidth="1.2" />
+          <rect x="8" y="-22.5" width="5" height="7" rx="1" fill={GREEN} stroke={INK} strokeWidth="1.1" />
           {/* Head */}
           <circle cx="0" cy="-40" r="8.4" fill="#E3B18A" stroke={INK} strokeWidth="2" />
           {/* Messy dark hair */}
@@ -102,9 +112,10 @@ export function PropArt({ kind, color }: { kind: Exclude<PropKind, 'college_arch
   if (kind === 'pole') {
     return (
       <g>
-        <ellipse rx="6" ry="3" fill={INK} opacity="0.2" />
-        <rect x="-2.5" y="-76" width="5" height="76" fill="#DFC7A0" stroke={INK} strokeWidth="1.5" />
-        <rect x="-6.5" y="-50" width="13" height="14" rx="1.5" fill="#6B7280" stroke={INK} strokeWidth="1.3" />
+        <ellipse rx="6" ry="3" fill={SHADOW} opacity="0.75" />
+        <rect x="-2.5" y="-76" width="5" height="76" fill={MIST} stroke={INK} strokeWidth="1.5" />
+        <rect x="0" y="-76" width="2.5" height="76" fill={COOL_DARK} opacity="0.7" />
+        <rect x="-6.5" y="-50" width="13" height="14" rx="1.5" fill={SLATE} stroke={INK} strokeWidth="1.3" />
         <line x1="-15" y1="-70" x2="15" y2="-70" stroke="#5C4033" strokeWidth="3" />
         <line x1="-12" y1="-62" x2="12" y2="-62" stroke="#5C4033" strokeWidth="2.5" />
         <circle cx="-11" cy="-72" r="2.2" fill={YELLOW} stroke={INK} strokeWidth="0.9" />
@@ -115,7 +126,7 @@ export function PropArt({ kind, color }: { kind: Exclude<PropKind, 'college_arch
   if (kind === 'street_lamp') {
     return (
       <g>
-        <ellipse rx="5" ry="2.5" fill={INK} opacity="0.2" />
+        <ellipse rx="5" ry="2.5" fill={SHADOW} opacity="0.75" />
         <rect x="-2" y="-56" width="4" height="56" fill={SLATE} stroke={INK} strokeWidth="1.3" />
         <path d="M 0 -54 Q 10 -60 14 -50" fill="none" stroke={INK} strokeWidth="2.2" />
         <polygon points="10,-50 18,-50 16,-42 12,-42" fill={YELLOW} stroke={INK} strokeWidth="1.3" />
@@ -123,15 +134,24 @@ export function PropArt({ kind, color }: { kind: Exclude<PropKind, 'college_arch
     );
   }
   if (kind === 'scooter') {
+    const body = color ?? GREEN;
     return (
       <g>
-        <ellipse rx="14" ry="6" fill={INK} opacity="0.2" />
-        <circle cx="-8" cy="-3" r="4.5" fill={INK} />
-        <circle cx="9" cy="-3" r="4.5" fill={INK} />
-        <path d="M -11 -7 Q -6 -16 3 -14 L 11 -9 L 11 -5 L -11 -5 Z" fill={color ?? GREEN} stroke={INK} strokeWidth="1.6" />
-        <rect x="-9" y="-14" width="11" height="4" rx="1.5" fill={INK} />
-        <line x1="8" y1="-12" x2="12" y2="-21" stroke={INK} strokeWidth="2.2" strokeLinecap="round" />
-        <line x1="8" y1="-21" x2="15" y2="-21" stroke={INK} strokeWidth="2.2" strokeLinecap="round" />
+        <ellipse rx="15" ry="6" fill={SHADOW} opacity="0.75" />
+        <circle cx="-9" cy="-3" r="5" fill={INK} />
+        <circle cx="-9" cy="-3" r="1.8" fill={COOL_DARK} />
+        <circle cx="10" cy="-3" r="5" fill={INK} />
+        <circle cx="10" cy="-3" r="1.8" fill={COOL_DARK} />
+        {/* Front apron with headlamp */}
+        <path d="M 8 -6 Q 13 -16 9 -24 L 16 -22 Q 19 -12 15 -5 Z" fill={body} stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+        <path d="M -14 -8 L -2 -9 L -2 -5 L -14 -4 Z" fill={COOL_DARK} stroke={INK} strokeWidth="1.2" />
+        <path d="M -12 -6 Q -11 -16 0 -17 L 7 -16 L 8 -7 Z" fill={body} stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+        <rect x="-13" y="-19" width="15" height="4.5" rx="2" fill={INK} />
+        <line x1="11" y1="-24" x2="12" y2="-31" stroke={INK} strokeWidth="2.2" strokeLinecap="round" />
+        <line x1="8" y1="-31" x2="17" y2="-31" stroke={INK} strokeWidth="2.2" strokeLinecap="round" />
+        <line x1="17" y1="-31" x2="19" y2="-37" stroke={INK} strokeWidth="1.4" />
+        <circle cx="19" cy="-38" r="2" fill={COOL_DARK} stroke={INK} strokeWidth="1" />
+        <circle cx="15" cy="-18" r="3" fill={YELLOW} stroke={INK} strokeWidth="1.2" />
       </g>
     );
   }
@@ -142,20 +162,20 @@ export function PropArt({ kind, color }: { kind: Exclude<PropKind, 'college_arch
     const standing = kind === 'cow_standing';
     return (
       <g>
-        <ellipse rx="18" ry="8" fill={INK} opacity="0.18" />
+        <ellipse rx="18" ry="8" fill={SHADOW} opacity="0.75" />
         {standing && (
           <>
-            <line x1="-8" y1="-10" x2="-8" y2="0" stroke={CREAM} strokeWidth="4" />
+            <line x1="-8" y1="-10" x2="-8" y2="0" stroke={WHITE} strokeWidth="4" />
             <line x1="-8" y1="-10" x2="-8" y2="0" stroke={INK} strokeWidth="1.2" />
-            <line x1="6" y1="-10" x2="6" y2="0" stroke={CREAM} strokeWidth="4" />
+            <line x1="6" y1="-10" x2="6" y2="0" stroke={WHITE} strokeWidth="4" />
             <line x1="6" y1="-10" x2="6" y2="0" stroke={INK} strokeWidth="1.2" />
             <line x1="2" y1="-10" x2="2" y2="0" stroke={INK} strokeWidth="1.2" />
           </>
         )}
         <g transform={standing ? 'translate(0, -7)' : 'translate(0, 0)'}>
-          <ellipse cx="0" cy="-9" rx="15" ry="9" fill={CREAM} stroke={INK} strokeWidth="1.7" />
-          <ellipse cx="-6" cy="-10" rx="5.5" ry="4" fill="#D9B99B" />
-          <circle cx="14" cy="-13" r="6.5" fill={CREAM} stroke={INK} strokeWidth="1.7" />
+          <ellipse cx="0" cy="-9" rx="15" ry="9" fill={WHITE} stroke={INK} strokeWidth="1.7" />
+          <ellipse cx="-6" cy="-10" rx="5.5" ry="4" fill="#DCE3E9" />
+          <circle cx="14" cy="-13" r="6.5" fill={WHITE} stroke={INK} strokeWidth="1.7" />
           <path d="M 11 -18 L 9 -24 M 16 -18 L 19 -23" stroke="#6E4B32" strokeWidth="1.9" strokeLinecap="round" />
           <circle cx="16" cy="-13" r="1.2" fill={INK} />
           <ellipse cx="20" cy="-11" rx="2.8" ry="2.2" fill="#E8B4A0" stroke={INK} strokeWidth="1" />
@@ -167,7 +187,7 @@ export function PropArt({ kind, color }: { kind: Exclude<PropKind, 'college_arch
   if (kind === 'kettle_table') {
     return (
       <g>
-        <ellipse rx="15" ry="7" fill={INK} opacity="0.2" />
+        <ellipse rx="15" ry="7" fill={SHADOW} opacity="0.75" />
         <rect x="-13" y="-16" width="26" height="6" rx="1" fill={BRICK} stroke={INK} strokeWidth="1.4" />
         <line x1="-10" y1="-10" x2="-10" y2="0" stroke={INK} strokeWidth="2.4" />
         <line x1="10" y1="-10" x2="10" y2="0" stroke={INK} strokeWidth="2.4" />
@@ -198,9 +218,9 @@ export function PropArt({ kind, color }: { kind: Exclude<PropKind, 'college_arch
   if (kind === 'bench') {
     return (
       <g>
-        <ellipse rx="18" ry="6" fill={INK} opacity="0.16" />
-        <rect x="-16" y="-12" width="32" height="5" rx="1" fill="#A06742" stroke={INK} strokeWidth="1.4" />
-        <rect x="-16" y="-20" width="32" height="5" rx="1" fill="#A06742" stroke={INK} strokeWidth="1.4" />
+        <ellipse rx="18" ry="6" fill={SHADOW} opacity="0.75" />
+        <rect x="-16" y="-12" width="32" height="5" rx="1" fill={WOOD} stroke={INK} strokeWidth="1.4" />
+        <rect x="-16" y="-20" width="32" height="5" rx="1" fill={WOOD} stroke={INK} strokeWidth="1.4" />
         <line x1="-13" y1="-19" x2="-13" y2="0" stroke={INK} strokeWidth="2.4" />
         <line x1="13" y1="-19" x2="13" y2="0" stroke={INK} strokeWidth="2.4" />
       </g>
@@ -209,10 +229,11 @@ export function PropArt({ kind, color }: { kind: Exclude<PropKind, 'college_arch
   if (kind === 'oranges') {
     return (
       <g>
-        <ellipse cx="-6" cy="-4" rx="7" ry="5" fill={CREAM} stroke={INK} strokeWidth="1.3" />
-        <circle cx="3" cy="-3" r="3" fill={YELLOW} stroke={INK} strokeWidth="1.1" />
-        <circle cx="8" cy="-1" r="2.8" fill={BRICK} stroke={INK} strokeWidth="1.1" />
-        <circle cx="1" cy="-1" r="2.6" fill={YELLOW} stroke={INK} strokeWidth="1.1" />
+        <ellipse rx="16" ry="7" fill={SHADOW} opacity="0.75" />
+        <path d="M -14 -6 Q -8 -15 4 -14 Q 12 -12 14 -6 Q 6 -2 -2 -3 Q -10 -3 -14 -6 Z" fill={WHITE} stroke={INK} strokeWidth="1.3" />
+        {[[-8, -3], [-2, -1], [4, -3], [9, -2], [-4, -7], [3, -8]].map(([cx, cy], i) => (
+          <circle key={i} cx={cx} cy={cy} r="3" fill={i % 3 === 1 ? BRICK_LIGHT : YELLOW} stroke={INK} strokeWidth="1" />
+        ))}
       </g>
     );
   }
@@ -225,8 +246,8 @@ export function PropArt({ kind, color }: { kind: Exclude<PropKind, 'college_arch
         <rect x="-3" y="-44" width="6" height="44" fill={YELLOW} stroke={INK} strokeWidth="1.4" />
         <line x1="-3" y1="-16" x2="3" y2="-12" stroke={INK} strokeWidth="3" />
         <line x1="-3" y1="-28" x2="3" y2="-24" stroke={INK} strokeWidth="3" />
-        <line x1="-10" y1="-50" x2="10" y2="-36" stroke={CREAM} strokeWidth="4" />
-        <line x1="-10" y1="-36" x2="10" y2="-50" stroke={CREAM} strokeWidth="4" />
+        <line x1="-10" y1="-50" x2="10" y2="-36" stroke={WHITE} strokeWidth="4" />
+        <line x1="-10" y1="-36" x2="10" y2="-50" stroke={WHITE} strokeWidth="4" />
         <line x1="-10" y1="-50" x2="10" y2="-36" stroke={INK} strokeWidth="1.6" />
         <line x1="-10" y1="-36" x2="10" y2="-50" stroke={INK} strokeWidth="1.6" />
         <circle cx="-7" cy="-30" r="4" fill={BRICK} stroke={INK} strokeWidth="1.2" className="crossing-lamp" />
@@ -239,7 +260,7 @@ export function PropArt({ kind, color }: { kind: Exclude<PropKind, 'college_arch
     <g>
       <rect x="-4" y="-24" width="8" height="24" fill={YELLOW} stroke={INK} strokeWidth="1.5" />
       <g transform={kind === 'barrier_north' ? 'rotate(-16 0 -20)' : 'rotate(16 0 -20)'}>
-        <rect x="0" y="-22" width="52" height="6" fill={CREAM} stroke={INK} strokeWidth="1.4" />
+        <rect x="0" y="-22" width="52" height="6" fill={WHITE} stroke={INK} strokeWidth="1.4" />
         {[8, 22, 36].map((sx) => (
           <line key={sx} x1={sx} y1="-22" x2={sx + 7} y2="-16" stroke={BRICK} strokeWidth="5" />
         ))}
@@ -270,10 +291,10 @@ export function TrafficConesCluster() {
     <g>
       {[-14, 0, 14].map((ox, i) => (
         <g key={ox} transform={`translate(${ox}, ${i === 1 ? 5 : 0})`}>
-          <ellipse rx="7" ry="3" fill={INK} opacity="0.2" />
+          <ellipse rx="7" ry="3" fill={SHADOW} opacity="0.75" />
           <polygon points="-5,0 5,0 1.5,-16 -1.5,-16" fill={BRICK} stroke={INK} strokeWidth="1.3" />
-          <line x1="-3.5" y1="-6" x2="3.5" y2="-6" stroke={CREAM} strokeWidth="2.5" />
-          <line x1="-2.5" y1="-11" x2="2.5" y2="-11" stroke={CREAM} strokeWidth="2" />
+          <line x1="-3.5" y1="-6" x2="3.5" y2="-6" stroke={WHITE} strokeWidth="2.5" />
+          <line x1="-2.5" y1="-11" x2="2.5" y2="-11" stroke={WHITE} strokeWidth="2" />
         </g>
       ))}
     </g>
@@ -294,7 +315,7 @@ export function PhaseBlocker({ blocker }: { blocker: PhaseBlockerSpec }) {
         </>
       ) : blocker.kind === 'barrier' ? (
         <g>
-          <rect x="-26" y="-14" width="52" height="8" rx="1" fill={CREAM} stroke={INK} strokeWidth="1.6" />
+          <rect x="-26" y="-14" width="52" height="8" rx="1" fill={WHITE} stroke={INK} strokeWidth="1.6" />
           {[-18, -4, 10].map((sx) => (
             <line key={sx} x1={sx} y1="-14" x2={sx + 7} y2="-6" stroke={BRICK} strokeWidth="5" />
           ))}
@@ -316,13 +337,13 @@ export function PhaseBlocker({ blocker }: { blocker: PhaseBlockerSpec }) {
 export function NpcArt({ id, facing = 1 }: { id: WorldNpcSpec['id']; facing?: 1 | -1 }) {
   return (
     <g transform={`scale(${facing}, 1)`}>
-      <rect x="-4.5" y="-14" width="4" height="14" rx="1.6" fill={id === 'rohan' ? SLATE : '#6E5A44'} stroke={INK} strokeWidth="1.2" />
-      <rect x="0.5" y="-14" width="4" height="14" rx="1.6" fill={id === 'rohan' ? SLATE : '#6E5A44'} stroke={INK} strokeWidth="1.2" />
+      <rect x="-4.5" y="-14" width="4" height="14" rx="1.6" fill={id === 'rohan' ? SLATE : id === 'kaka' ? OFF : '#8A6F4D'} stroke={INK} strokeWidth="1.2" />
+      <rect x="0.5" y="-14" width="4" height="14" rx="1.6" fill={id === 'rohan' ? SLATE : id === 'kaka' ? OFF : '#8A6F4D'} stroke={INK} strokeWidth="1.2" />
 
       {id === 'kaka' && (
         <>
           <line x1="11" y1="-22" x2="13" y2="0" stroke="#6E4B32" strokeWidth="2.4" strokeLinecap="round" />
-          <rect x="-15" y="-16" width="8" height="10" rx="1.5" fill={CREAM} stroke={INK} strokeWidth="1.3" />
+          <rect x="-15" y="-16" width="8" height="10" rx="1.5" fill={WHITE} stroke={INK} strokeWidth="1.3" />
         </>
       )}
       {id === 'yadav' && (
@@ -330,8 +351,8 @@ export function NpcArt({ id, facing = 1 }: { id: WorldNpcSpec['id']; facing?: 1 
       )}
       {id === 'sharma' && (
         <g>
-          <rect x="9" y="-24" width="5" height="6" rx="1" fill={CREAM} stroke={INK} strokeWidth="1.2" />
-          <path d="M 11 -26 Q 13 -30 11 -33" fill="none" stroke={CREAM} strokeWidth="1.4" />
+          <rect x="9" y="-24" width="5" height="6" rx="1" fill={WHITE} stroke={INK} strokeWidth="1.2" />
+          <path d="M 11 -26 Q 13 -30 11 -33" fill="none" stroke={COOL_DEEP} strokeWidth="1.6" />
         </g>
       )}
 
@@ -344,17 +365,17 @@ export function NpcArt({ id, facing = 1 }: { id: WorldNpcSpec['id']; facing?: 1 
       {id === 'rohan' && (
         <>
           <rect x="-8" y="-32" width="16" height="19" rx="4" fill={INK} stroke={INK} strokeWidth="1.8" />
-          <rect x="-3" y="-30" width="6" height="16" fill={CREAM} />
+          <rect x="-3" y="-30" width="6" height="16" fill={WHITE} />
         </>
       )}
       {id === 'sharma' && (
         <>
-          <rect x="-8" y="-32" width="16" height="19" rx="4" fill={CREAM} stroke={INK} strokeWidth="1.8" />
+          <rect x="-8" y="-32" width="16" height="19" rx="4" fill={WHITE} stroke={INK} strokeWidth="1.8" />
           <rect x="-6" y="-26" width="12" height="14" rx="2" fill={BRICK} stroke={INK} strokeWidth="1.3" />
         </>
       )}
       {id === 'kaka' && (
-        <rect x="-8" y="-32" width="16" height="19" rx="4" fill="#C9A875" stroke={INK} strokeWidth="1.8" />
+        <rect x="-8" y="-32" width="16" height="19" rx="4" fill={OFF} stroke={INK} strokeWidth="1.8" />
       )}
       {id === 'yadav' && (
         <>
@@ -408,7 +429,7 @@ export function NpcFigure({ npc }: { npc: WorldNpcSpec }) {
   const depth = (npc.x + npc.y).toFixed(2);
   return (
     <g data-depth={depth} transform={`translate(${sp.x.toFixed(1)}, ${sp.y.toFixed(1)})`}>
-      <ellipse rx="11" ry="5.5" fill={INK} opacity="0.24" />
+      <ellipse rx="11" ry="5.5" fill={SHADOW} opacity="0.75" />
       <g className={npc.id === 'kaka' ? 'iso-idle-slow' : 'iso-idle'}>
         <NpcArt id={npc.id} facing={npc.facing} />
       </g>
@@ -418,9 +439,9 @@ export function NpcFigure({ npc }: { npc: WorldNpcSpec }) {
         width={npc.name.length * 6.2 + 14}
         height="14"
         rx="4"
-        fill={CREAM}
+        fill={WHITE}
         stroke={INK}
-        strokeWidth="1.4"
+        strokeWidth="1.8"
       />
       <text y="-60" textAnchor="middle" fontSize="7.6" fontWeight="800" fill={INK}>
         {npc.name}
@@ -432,72 +453,104 @@ export function NpcFigure({ npc }: { npc: WorldNpcSpec }) {
 export function PedestrianSprite({ variant }: { variant: 1 | 2 }) {
   return (
     <g className="iso-walking">
-      <ellipse rx="9" ry="4" fill={INK} opacity="0.2" />
+      <ellipse rx="9" ry="4" fill={SHADOW} opacity="0.75" />
       <g className="iso-leg-a">
-        <rect x="-3.5" y="-12" width="3" height="12" rx="1.4" fill={variant === 1 ? SLATE : CREAM} stroke={INK} strokeWidth="1" />
+        <rect x="-3.5" y="-12" width="3" height="12" rx="1.4" fill={variant === 1 ? SLATE : OFF} stroke={INK} strokeWidth="1" />
       </g>
       <g className="iso-leg-b">
-        <rect x="0.5" y="-12" width="3" height="12" rx="1.4" fill={variant === 1 ? SLATE : CREAM} stroke={INK} strokeWidth="1" />
+        <rect x="0.5" y="-12" width="3" height="12" rx="1.4" fill={variant === 1 ? SLATE : OFF} stroke={INK} strokeWidth="1" />
       </g>
       <g className="iso-body">
-        <rect
-          x="-6.5"
-          y="-26"
-          width="13"
-          height="15"
-          rx="3"
-          fill={variant === 1 ? BRICK : GREEN}
-          stroke={INK}
-          strokeWidth="1.5"
-        />
-        <circle cx="0" cy="-32" r="6" fill="#D9A77F" stroke={INK} strokeWidth="1.5" />
-        <path d="M -6 -33 Q 0 -41 6 -33 Z" fill={INK} />
+        {variant === 2 ? (
+          <path d="M -6 -27 Q 0 -29 6 -27 L 7 -10 L -7 -10 Z" fill={GREEN} stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
+        ) : (
+          <rect x="-6.5" y="-27" width="13" height="16" rx="3" fill={BRICK} stroke={INK} strokeWidth="1.5" />
+        )}
+        {variant === 1 && (
+          <>
+            <line x1="-5" y1="-26" x2="5" y2="-15" stroke={INK} strokeWidth="2" />
+            <rect x="4" y="-18" width="5" height="7" rx="1.2" fill={WOOD} stroke={INK} strokeWidth="1.1" />
+          </>
+        )}
+        <circle cx="0" cy="-33" r="6" fill={variant === 1 ? SKIN_DARK : SKIN} stroke={INK} strokeWidth="1.5" />
+        <path d="M -6 -34 Q 0 -42 6 -34 Z" fill={INK} />
       </g>
     </g>
   );
 }
 
-export function VehicleSprite({ kind }: { kind: TransportId }) {
+export function VehicleSprite({ kind, facing = 1 }: { kind: TransportId; facing?: 1 | -1 }) {
+  const flip = facing === -1 ? 'scale(-1, 1)' : undefined;
   if (kind === 'bus') {
     return (
-      <g>
-        <ellipse rx="32" ry="12" fill={INK} opacity="0.24" />
-        <rect x="-30" y="-34" width="60" height="28" rx="4" fill={BRICK} stroke={INK} strokeWidth="2" />
-        <rect x="-30" y="-19" width="60" height="6" fill={CREAM} />
-        <rect x="-24" y="-30" width="11" height="8" rx="1.5" fill={GLASS} stroke={INK} strokeWidth="1.2" />
-        <rect x="-9" y="-30" width="11" height="8" rx="1.5" fill={GLASS} stroke={INK} strokeWidth="1.2" />
-        <rect x="6" y="-30" width="16" height="8" rx="1.5" fill={GLASS} stroke={INK} strokeWidth="1.2" />
-        <rect x="24" y="-16" width="6" height="4" rx="1" fill={YELLOW} stroke={INK} strokeWidth="1" />
-        <circle cx="-16" cy="-5" r="5.5" fill={INK} />
-        <circle cx="16" cy="-5" r="5.5" fill={INK} />
+      <g transform={flip}>
+        <ellipse rx="34" ry="12" fill={SHADOW} opacity="0.75" />
+        {/* White roof slab + hatches */}
+        <polygon points="-32,-36 -24,-43 28,-43 34,-36" fill={OFF} stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
+        <rect x="-16" y="-43" width="12" height="4" rx="1" fill={WHITE} stroke={INK} strokeWidth="1.1" />
+        <rect x="6" y="-43" width="10" height="4" rx="1" fill={WHITE} stroke={INK} strokeWidth="1.1" />
+        {/* White body */}
+        <rect x="-32" y="-36" width="66" height="32" rx="4" fill={WHITE} stroke={INK} strokeWidth="2" />
+        {/* Brick lower skirt */}
+        <path d="M -32 -16 L 34 -16 L 34 -8 Q 34 -4 30 -4 L -28 -4 Q -32 -4 -32 -8 Z" fill={BRICK} stroke={INK} strokeWidth="1.8" />
+        {/* Dark windows + windscreen */}
+        <rect x="-28" y="-32" width="13" height="10" rx="1.5" fill={SLATE} stroke={INK} strokeWidth="1.1" />
+        <rect x="-12" y="-32" width="13" height="10" rx="1.5" fill={SLATE} stroke={INK} strokeWidth="1.1" />
+        <rect x="4" y="-32" width="10" height="10" rx="1.5" fill={SLATE} stroke={INK} strokeWidth="1.1" />
+        <path d="M 18 -32 L 32 -32 L 32 -21 L 18 -21 Z" fill={GLASS} stroke={INK} strokeWidth="1.1" />
+        <rect x="14" y="-19" width="8" height="14" rx="1" fill={OFF} stroke={INK} strokeWidth="1.1" />
+        {/* Yellow bumper + headlamp */}
+        <rect x="-32" y="-7" width="66" height="4.5" rx="1.5" fill={YELLOW} stroke={INK} strokeWidth="1.2" />
+        <circle cx="31" cy="-12" r="2.4" fill={YELLOW} stroke={INK} strokeWidth="1" />
+        {/* Wheels */}
+        <circle cx="-18" cy="-2" r="7" fill={INK} />
+        <circle cx="-18" cy="-2" r="2.6" fill={COOL_DARK} />
+        <circle cx="18" cy="-2" r="7" fill={INK} />
+        <circle cx="18" cy="-2" r="2.6" fill={COOL_DARK} />
       </g>
     );
   }
   if (kind === 'bike') {
     return (
-      <g>
-        <ellipse rx="18" ry="7" fill={INK} opacity="0.24" />
-        <circle cx="-11" cy="-5" r="5.5" fill={INK} />
-        <circle cx="11" cy="-5" r="5.5" fill={INK} />
-        <path d="M -12 -9 L 0 -17 L 12 -9 L 4 -9 Z" fill={GREEN} stroke={INK} strokeWidth="1.8" />
-        <line x1="8" y1="-15" x2="12" y2="-23" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
-        <circle cx="-1" cy="-31" r="6" fill="#E3B18A" stroke={INK} strokeWidth="1.6" />
-        <rect x="-6" y="-25" width="10" height="12" rx="3" fill={YELLOW} stroke={INK} strokeWidth="1.6" />
+      <g transform={flip}>
+        <ellipse rx="20" ry="7" fill={SHADOW} opacity="0.75" />
+        {/* Wheels */}
+        <circle cx="-13" cy="-8" r="8" fill={INK} />
+        <circle cx="-13" cy="-8" r="4.6" fill={COOL_DARK} stroke={INK} strokeWidth="1.2" />
+        <circle cx="13" cy="-8" r="8" fill={INK} />
+        <circle cx="13" cy="-8" r="4.6" fill={COOL_DARK} stroke={INK} strokeWidth="1.2" />
+        {/* Dark frame + engine block */}
+        <path d="M -13 -8 L -6 -22 L 6 -22 L 13 -8 L 6 -8 Z" fill={SLATE} stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+        <rect x="-6" y="-19" width="9" height="6" rx="1.5" fill={COOL_DARK} stroke={INK} strokeWidth="1.1" />
+        {/* Green tank + seat */}
+        <path d="M -6 -25 Q 2 -32 12 -28 L 14 -22 L -6 -22 Z" fill={GREEN} stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
+        <rect x="-16" y="-30" width="14" height="5" rx="2" fill={INK} />
+        {/* Handlebar, headlamp, exhaust */}
+        <line x1="12" y1="-27" x2="17" y2="-40" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
+        <line x1="12" y1="-40" x2="22" y2="-40" stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
+        <circle cx="20" cy="-34" r="4" fill={YELLOW} stroke={INK} strokeWidth="1.4" />
+        <line x1="2" y1="-6" x2="19" y2="-4" stroke={COOL_DARK} strokeWidth="4" strokeLinecap="round" />
+        <line x1="2" y1="-6" x2="19" y2="-4" stroke={INK} strokeWidth="1" strokeLinecap="round" opacity="0.5" />
       </g>
     );
   }
   if (kind === 'walk') {
-    return <PlayerSprite walking />;
+    return <PlayerSprite walking facing={facing} />;
   }
-  // Auto-rickshaw
+  // Auto-rickshaw: yellow canopy, green body, glass windscreen, three wheels
   return (
-    <g>
-      <ellipse rx="22" ry="9" fill={INK} opacity="0.24" />
-      <path d="M -19 -6 L 19 -6 L 17 -18 L -17 -18 Z" fill={GREEN} stroke={INK} strokeWidth="2" />
-      <path d="M -19 -17 Q -12 -33 6 -33 L 16 -22 L 17 -17 Z" fill={YELLOW} stroke={INK} strokeWidth="2" />
-      <rect x="4" y="-27" width="8" height="8" rx="1.5" fill={GLASS} stroke={INK} strokeWidth="1.2" />
-      <circle cx="-11" cy="-5" r="4.5" fill={INK} />
-      <circle cx="11" cy="-5" r="4.5" fill={INK} />
+    <g transform={flip}>
+      <ellipse rx="24" ry="9" fill={SHADOW} opacity="0.75" />
+      <path d="M -21 -7 L 20 -7 L 18 -20 L -19 -20 Z" fill={GREEN} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M -21 -19 Q -16 -37 6 -37 L 17 -27 L 19 -19 Z" fill={YELLOW} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M 6 -35 L 16 -27 L 12 -21 L 3 -27 Z" fill={GLASS} stroke={INK} strokeWidth="1.2" />
+      <path d="M -15 -20 L -2 -20 L -2 -28 L -12 -28 Z" fill={SLATE} stroke={INK} strokeWidth="1.3" />
+      <circle cx="20" cy="-11" r="3" fill={YELLOW} stroke={INK} strokeWidth="1.2" />
+      <rect x="-22" y="-9" width="7" height="4" rx="1.5" fill={COOL_DARK} stroke={INK} strokeWidth="1.1" />
+      <circle cx="-12" cy="-4" r="5.5" fill={INK} />
+      <circle cx="-12" cy="-4" r="2" fill={COOL_DARK} />
+      <circle cx="13" cy="-4" r="5.5" fill={INK} />
+      <circle cx="13" cy="-4" r="2" fill={COOL_DARK} />
     </g>
   );
 }

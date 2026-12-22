@@ -1,23 +1,17 @@
 import { isoToScreen } from './iso';
-
-const INK = '#222831';
-const YELLOW = '#F4B400';
-const BRICK = '#B5472F';
-const CREAM = '#FFF4DC';
+import { BRICK, INK, WHITE, YELLOW } from './palette';
 
 /**
- * Interpolates sky gradient from crisp cool morning (8:10 AM)
- * toward warm golden-amber morning rush (9:30 AM+).
+ * Cool-white sky backdrop. The white/off-white palette stays neutral all
+ * run; time pressure is shown with an edge vignette, not a cream wash.
  */
 export function getSkyColors(minutes: number): { top: string; bottom: string } {
+  // Keep the same signature; the tint only gets slightly cooler near 9:30.
   const t = Math.max(0, Math.min(1, minutes / 80));
-  const lerp = (a: number, b: number) => Math.round(a + (b - a) * t);
-
-  // Cool sky: #CBE5EE (203,229,238) -> Warm rush: #F7D49C (247,212,156)
-  const top = `rgb(${lerp(203, 247)}, ${lerp(229, 212)}, ${lerp(238, 156)})`;
-  // Horizon: #FFF4DC (255,244,220) -> Warm amber cream: #FCE2B3 (252,226,179)
-  const bottom = `rgb(${lerp(255, 252)}, ${lerp(244, 226)}, ${lerp(220, 179)})`;
-  return { top, bottom };
+  const r = Math.round(236 - 10 * t);
+  const g = Math.round(243 - 6 * t);
+  const b = Math.round(248 - 3 * t);
+  return { top: `rgb(${r}, ${g}, ${b})`, bottom: '#FFFFFF' };
 }
 
 /** Rising steam wisps above Sharma ji's chai kettle */
@@ -25,13 +19,14 @@ export function ChaiSteam() {
   const sp = isoToScreen(17.0, 30.2);
   return (
     <g transform={`translate(${sp.x.toFixed(1)}, ${(sp.y - 30).toFixed(1)})`} pointerEvents="none">
-      <path d="M -3 0 Q -6 -8 -2 -16" fill="none" stroke={CREAM} strokeWidth="2.4" strokeLinecap="round" className="chai-steam-1" />
-      <path d="M 1 -2 Q 5 -10 1 -19" fill="none" stroke={CREAM} strokeWidth="2.2" strokeLinecap="round" className="chai-steam-2" />
-      <path d="M 5 0 Q 2 -7 6 -14" fill="none" stroke={CREAM} strokeWidth="1.8" strokeLinecap="round" className="chai-steam-3" />
+      <path d="M -3 0 Q -6 -8 -2 -16" fill="none" stroke="#B9C5CF" strokeWidth="2.4" strokeLinecap="round" className="chai-steam-1" />
+      <path d="M 1 -2 Q 5 -10 1 -19" fill="none" stroke="#B9C5CF" strokeWidth="2.2" strokeLinecap="round" className="chai-steam-2" />
+      <path d="M 5 0 Q 2 -7 6 -14" fill="none" stroke="#B9C5CF" strokeWidth="1.8" strokeLinecap="round" className="chai-steam-3" />
     </g>
   );
 }
 
+// Puddles sit on the curb beside each stop of the S-road.
 const PUDDLE_SPOTS = [
   { x: 11.5, y: 6.8 },
   { x: 22.8, y: 13.8 },
@@ -51,7 +46,7 @@ export function RainPuddles() {
         return (
           <g key={i} transform={`translate(${sp.x.toFixed(1)}, ${sp.y.toFixed(1)})`}>
             <ellipse rx="22" ry="10" fill="#8FB8C9" stroke={INK} strokeWidth="1" opacity="0.58" />
-            <ellipse rx="10" ry="4.5" fill="none" stroke={CREAM} strokeWidth="1.3" className="puddle-ripple" />
+            <ellipse rx="10" ry="4.5" fill="none" stroke="#B9C5CF" strokeWidth="1.3" className="puddle-ripple" />
           </g>
         );
       })}
@@ -79,7 +74,7 @@ export function BaraatLights() {
       return (
         <g key={`${key}-${idx}`} transform={`translate(${x.toFixed(1)}, ${y.toFixed(1)})`}>
           <polygon points="-4,0 4,0 0,9" fill={fill} stroke={INK} strokeWidth="0.9" />
-          <circle cy="2" r="3" fill={idx % 2 === 0 ? CREAM : YELLOW} className={idx % 2 === 0 ? 'baraat-bulb-a' : 'baraat-bulb-b'} />
+          <circle cy="2" r="3" fill={idx % 2 === 0 ? WHITE : YELLOW} className={idx % 2 === 0 ? 'baraat-bulb-a' : 'baraat-bulb-b'} />
         </g>
       );
     });
