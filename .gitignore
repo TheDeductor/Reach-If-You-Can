@@ -14,3 +14,7 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
+# Local audit material and reference images (not shipped)
+audit/
+images/
+

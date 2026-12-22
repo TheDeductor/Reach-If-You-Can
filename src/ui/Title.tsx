@@ -1,17 +1,12 @@
-import { formatTime } from '../game/state';
 import { useGameStore } from '../store/gameStore';
 import { NpcPortrait } from './NpcPortrait';
 
 export function Title() {
-  const state = useGameStore((s) => s.state);
   const startGame = useGameStore((s) => s.startGame);
-  const resetGame = useGameStore((s) => s.resetGame);
-
-  const hasSavedRun = state.phase !== 'title' && state.phase !== 'ending';
 
   return (
-    <main className="min-h-screen bg-cream text-ink flex items-center justify-center p-6">
-      <section className="w-full max-w-2xl rounded-2xl border-2 border-ink bg-[#FFFDF7] p-8 shadow-[8px_8px_0_#222831] text-center">
+    <main className="min-h-screen bg-[#F6F7F8] text-ink flex items-center justify-center p-6">
+      <section className="w-full max-w-2xl rounded-2xl border-2 border-ink bg-white p-8 shadow-[8px_8px_0_#222831] text-center">
         <p className="inline-block rounded-full border-2 border-ink bg-auto-yellow px-3.5 py-1 text-xs font-extrabold uppercase tracking-widest">
           8:10 AM · Exam Gate Closes 9:30 AM
         </p>
@@ -37,25 +32,20 @@ export function Title() {
         </p>
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 text-xs font-bold text-ink/85">
-          <span className="rounded-md border-2 border-ink/70 bg-cream px-3 py-1">₹150 Cash</span>
-          <span className="rounded-md border-2 border-ink/70 bg-cream px-3 py-1">80 Min Left</span>
-          <span className="rounded-md border-2 border-ink/70 bg-cream px-3 py-1">Energy 80</span>
-          <span className="rounded-md border-2 border-ink/70 bg-cream px-3 py-1">Battery 30%</span>
+          <span className="rounded-md border-2 border-ink/70 bg-[#F6F7F8] px-3 py-1">₹150 Cash</span>
+          <span className="rounded-md border-2 border-ink/70 bg-[#F6F7F8] px-3 py-1">80 Min Left</span>
+          <span className="rounded-md border-2 border-ink/70 bg-[#F6F7F8] px-3 py-1">Energy 80</span>
+          <span className="rounded-md border-2 border-ink/70 bg-[#F6F7F8] px-3 py-1">Battery 30%</span>
         </div>
 
         <div className="mt-7 flex flex-col items-center gap-2.5">
           <button
             type="button"
-            onClick={hasSavedRun ? resetGame : startGame}
-            className="w-full max-w-xs rounded-xl border-2 border-ink bg-auto-green px-8 py-3 text-lg font-extrabold text-cream shadow-[4px_4px_0_#222831] transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0_#222831] cursor-pointer"
+            onClick={startGame}
+            className="w-full max-w-xs rounded-xl border-2 border-ink bg-auto-green px-8 py-3 text-lg font-extrabold text-white shadow-[4px_4px_0_#222831] transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0_#222831] cursor-pointer"
           >
-            {hasSavedRun ? 'Start New Run' : 'Start Race'}
+            Start Race
           </button>
-          {hasSavedRun && (
-            <p className="text-xs text-ink/60">
-              Saved run at {formatTime(state.minutes)} ({state.phase})
-            </p>
-          )}
         </div>
       </section>
     </main>

@@ -176,7 +176,7 @@ function BargainPanel() {
   );
 }
 
-function CenterScene() {
+export function CenterScene() {
   const state = useGameStore((s) => s.state);
   const chooseTransport = useGameStore((s) => s.chooseTransport);
   const chooseEventOption = useGameStore((s) => s.chooseEventOption);
@@ -206,18 +206,27 @@ function CenterScene() {
           <span className="text-[10px] font-mono text-ink/55">ROUTE 08:10 → 09:30</span>
         </header>
         <div className="space-y-2.5 px-1">
-          {transports.map((t, idx) => (
-            <TicketButton
-              key={t.id}
-              serial={`TICKET 0${idx + 1} · ${t.id.toUpperCase()}`}
-              title={t.label}
-              subtitle={t.disabled ? (t.reason ?? 'Unavailable') : t.notes}
-              stubTop={t.id === 'own' ? 'BARGAIN' : t.costLabel}
-              stubBottom={`${t.minutes}m · ${t.energyDelta}E`}
-              disabled={t.disabled || actionLock || aiBusy}
-              onClick={() => void chooseTransport(t.id)}
-            />
-          ))}
+          {transports.map((t, idx) => {
+            const ownLocked = t.id === 'own' && state.money < 90;
+            return (
+              <TicketButton
+                key={t.id}
+                serial={`TICKET 0${idx + 1} · ${t.id.toUpperCase()}`}
+                title={t.label}
+                subtitle={
+                  ownLocked
+                    ? `Need at least ₹90 to start a bargain (you have ₹${state.money})`
+                    : t.disabled
+                      ? (t.reason ?? 'Unavailable')
+                      : t.notes
+                }
+                stubTop={t.id === 'own' ? 'BARGAIN' : t.costLabel}
+                stubBottom={`${t.minutes}m · ${t.energyDelta}E`}
+                disabled={t.disabled || ownLocked || actionLock || aiBusy}
+                onClick={() => void chooseTransport(t.id)}
+              />
+            );
+          })}
         </div>
       </div>
     );
@@ -482,7 +491,7 @@ export function Game() {
   const rained = useGameStore((s) => s.state.eventId === 'sudden_rain');
 
   return (
-    <div className="relative h-screen max-h-screen overflow-hidden bg-cream text-ink p-3 flex flex-col gap-3">
+    <div className="classic-ui relative h-screen max-h-screen overflow-hidden bg-cream text-ink p-3 flex flex-col gap-3">
       {rained && (
         <div className="rain-overlay fixed inset-0 pointer-events-none opacity-25 z-40" />
       )}
@@ -501,9 +510,9 @@ export function Game() {
         </button>
       </header>
 
-      <main className="relative z-10 flex-1 min-h-0 grid grid-cols-[260px_1fr_256px] gap-3">
+      <main className="relative z-10 flex-1 min-h-0 grid grid-cols-[250px_minmax(0,1fr)_240px] gap-3">
         <Map />
-        <section className="rounded-xl border-2 border-ink bg-white p-5 shadow-[3px_3px_0_#222831] overflow-y-auto">
+        <section className="min-w-0 rounded-xl border-2 border-ink bg-white p-5 shadow-[3px_3px_0_#222831] overflow-y-auto flex flex-col justify-center">
           <CenterScene />
         </section>
         <Resources />
