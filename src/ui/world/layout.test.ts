@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import {
+  COLLIDERS,
+  LANDMARKS,
+  MAIN_ROAD,
+  PHASE_BLOCKERS,
+  SHORTCUT_GALI,
+  WORLD_NPCS,
+  WORLD_PROPS,
+  isInsideWalkableCorridor,
+  roadProgressAlongMain,
+} from './layout';
+import { collidesAny, polylineLength } from './iso';
+
+describe('2.5D world geometric integrity', () => {
+  it('scales the main winding road to 50-90 isometric units', () => {
+    const len = polylineLength(MAIN_ROAD);
+    expect(len).toBeGreaterThanOrEqual(50);
+    expect(len).toBeLessThanOrEqual(90);
+  });
+
+  it('keeps every landmark clear of building colliders and inside the corridor', () => {
+    for (const lm of LANDMARKS) {
+      expect(collidesAny(lm.x, lm.y, 0.35, COLLIDERS), `landmark ${lm.id}`).toBe(false);
+      expect(isInsideWalkableCorridor(lm.x, lm.y, false), `corridor ${lm.id}`).toBe(true);
+    }
+  });
+
+  it('keeps every MAIN_ROAD waypoint clear of building colliders', () => {
+    for (let i = 0; i < MAIN_ROAD.length; i += 1) {
+      const p = MAIN_ROAD[i]!;
+      expect(collidesAny(p.x, p.y, 0.3, COLLIDERS), `road pt ${i} (${p.x},${p.y})`).toBe(false);
+    }
+  });
+
+  it('places every phase blocker strictly past its own landmark and before the next', () => {
+    for (const b of PHASE_BLOCKERS) {
+      const lmIdx = LANDMARKS.findIndex((l) => l.id === b.spotId);
+      const lm = LANDMARKS[lmIdx]!;
+      const next = LANDMARKS[lmIdx + 1]!;
+      const lmProg = roadProgressAlongMain(lm.x, lm.y);
+      const nextProg = roadProgressAlongMain(next.x, next.y);
+      const blockerProg = roadProgressAlongMain(b.x, b.y);
+      expect(b.maxRoadIndex, `blocker ${b.spotId} >= lm`).toBeGreaterThan(lmProg);
+      expect(b.maxRoadIndex, `blocker ${b.spotId} < next`).toBeLessThan(nextProg);
+      expect(blockerProg, `sprite ${b.spotId} near max`).toBeGreaterThan(lmProg);
+      expect(blockerProg, `sprite ${b.spotId} < next`).toBeLessThan(nextProg);
+    }
+  });
+
+  it('keeps all NPCs outside building colliders', () => {
+    for (const npc of WORLD_NPCS) {
+      expect(collidesAny(npc.x, npc.y, 0.2, COLLIDERS), `npc ${npc.id}`).toBe(false);
+    }
+  });
+
+  it('gates the shortcut gali behind asked_sharma', () => {
+    const midGali = SHORTCUT_GALI[2]!;
+    expect(isInsideWalkableCorridor(midGali.x, midGali.y, false)).toBe(false);
+    expect(isInsideWalkableCorridor(midGali.x, midGali.y, true)).toBe(true);
+    expect(WORLD_PROPS.length).toBeGreaterThan(20);
+  });
+});
