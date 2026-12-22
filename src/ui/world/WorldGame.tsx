@@ -189,8 +189,73 @@ export function WorldGame() {
     }
   }, [state.phase, state.minutes, state.transport, state.log]);
 
-  // Precomputed static SVG geometry for the scaled ~56-unit S-curve map
-  const groundPoly = useMemo(() => isoGroundQuad(-4, -4, 68, 68), []);
+  // Precomputed static SVG geometry for the scaled ~56-unit S-curve map.
+  // The ground plane is far larger than the walkable area so its edges never
+  // show up as a floating diamond behind the camera.
+  const groundPoly = useMemo(() => isoGroundQuad(-70, -70, 200, 200), []);
+  const groundPatches = useMemo(() => {
+    const patches: ReadonlyArray<{
+      x: number;
+      y: number;
+      rx: number;
+      ry: number;
+      fill: string;
+      opacity: number;
+    }> = [
+      // Greens / parks outside the corridor
+      { x: -14, y: 4, rx: 210, ry: 104, fill: '#C7D6A0', opacity: 0.6 },
+      { x: 6, y: -14, rx: 230, ry: 112, fill: '#CBD9A4', opacity: 0.55 },
+      { x: 20, y: -9, rx: 150, ry: 74, fill: '#BFD09A', opacity: 0.5 },
+      { x: -8, y: 18, rx: 170, ry: 84, fill: '#CCD9A6', opacity: 0.5 },
+      { x: 4, y: 26, rx: 150, ry: 72, fill: '#C7D6A0', opacity: 0.45 },
+      { x: 10, y: 21, rx: 90, ry: 44, fill: '#B8CB90', opacity: 0.45 },
+      { x: 34, y: 24, rx: 160, ry: 78, fill: '#CBD9A4', opacity: 0.45 },
+      { x: 38, y: 22, rx: 84, ry: 40, fill: '#BCCE94', opacity: 0.4 },
+      { x: 12, y: 44, rx: 180, ry: 88, fill: '#C7D6A0', opacity: 0.5 },
+      { x: 44, y: 60, rx: 220, ry: 108, fill: '#CBD9A4', opacity: 0.55 },
+      { x: 62, y: 44, rx: 200, ry: 98, fill: '#C7D6A0', opacity: 0.55 },
+      { x: 64, y: 60, rx: 150, ry: 74, fill: '#BCCE94', opacity: 0.45 },
+      { x: 36, y: 64, rx: 150, ry: 72, fill: '#CCD9A6', opacity: 0.45 },
+      // Warm dust / dry earth patches for tone variation
+      { x: 16, y: 2, rx: 190, ry: 92, fill: '#E3CF9F', opacity: 0.55 },
+      { x: -2, y: 30, rx: 170, ry: 82, fill: '#E3CF9F', opacity: 0.5 },
+      { x: 30, y: 46, rx: 200, ry: 96, fill: '#E1CC99', opacity: 0.55 },
+      { x: 56, y: 34, rx: 170, ry: 82, fill: '#E3CF9F', opacity: 0.5 },
+      { x: 70, y: 52, rx: 160, ry: 78, fill: '#E1CC99', opacity: 0.45 },
+    ];
+    return patches.map((p, idx) => {
+      const sp = isoToScreen(p.x, p.y);
+      return { ...p, id: `gp-${idx}`, cx: sp.x, cy: sp.y };
+    });
+  }, []);
+  const groundTufts = useMemo(() => {
+    const spots: ReadonlyArray<{ x: number; y: number; s: number }> = [
+      { x: -6, y: 4, s: 1 },
+      { x: -2, y: -6, s: 0.8 },
+      { x: 4, y: -10, s: 1.1 },
+      { x: 12, y: -6, s: 0.9 },
+      { x: 22, y: 0, s: 1 },
+      { x: -8, y: 12, s: 1.1 },
+      { x: 2, y: 14, s: 0.8 },
+      { x: 10, y: 19, s: 1 },
+      { x: 33, y: 24, s: 0.9 },
+      { x: 38, y: 21, s: 1.1 },
+      { x: 12, y: 42, s: 1 },
+      { x: 16, y: 46, s: 0.85 },
+      { x: 34, y: 56, s: 1 },
+      { x: 44, y: 60, s: 0.9 },
+      { x: 54, y: 56, s: 1.1 },
+      { x: 62, y: 44, s: 1 },
+      { x: 64, y: 58, s: 0.85 },
+      { x: 58, y: 64, s: 1 },
+      { x: 68, y: 52, s: 0.9 },
+      { x: -12, y: 8, s: 0.9 },
+    ];
+    return spots.map((t, idx) => {
+      const sp = isoToScreen(t.x, t.y);
+      return { id: `gt-${idx}`, x: sp.x, y: sp.y, s: t.s };
+    });
+  }, []);
   const mainRoadD = useMemo(() => buildRoadPathD(MAIN_ROAD), []);
   const shortcutD = useMemo(() => buildRoadPathD(SHORTCUT_GALI), []);
   const buildingPolys = useMemo(
@@ -517,12 +582,42 @@ export function WorldGame() {
             <stop offset="0%" stopColor={sky.top} />
             <stop offset="100%" stopColor={sky.bottom} />
           </linearGradient>
+          <pattern id="groundDots" width="72" height="36" patternUnits="userSpaceOnUse">
+            <circle cx="10" cy="8" r="1.7" fill="#8C7A56" opacity="0.22" />
+            <circle cx="42" cy="24" r="1.4" fill="#8C7A56" opacity="0.16" />
+            <circle cx="60" cy="10" r="1.2" fill="#FFFDF7" opacity="0.4" />
+            <circle cx="26" cy="30" r="1.1" fill="#FFFDF7" opacity="0.32" />
+          </pattern>
         </defs>
         <rect width="100%" height="100%" fill="url(#skyGrad)" />
 
         <g ref={cameraRef}>
-          {/* Ground plane */}
-          <polygon points={groundPoly} fill="#EEDFB8" stroke="#222831" strokeWidth="2.5" />
+          {/* Ground plane: oversized and textured so its edge is never visible */}
+          <polygon points={groundPoly} fill="#EAD9AE" />
+          <polygon points={groundPoly} fill="url(#groundDots)" />
+          {groundPatches.map((p) => (
+            <ellipse
+              key={p.id}
+              cx={p.cx.toFixed(1)}
+              cy={p.cy.toFixed(1)}
+              rx={p.rx}
+              ry={p.ry}
+              fill={p.fill}
+              opacity={p.opacity}
+            />
+          ))}
+          {groundTufts.map((t) => (
+            <path
+              key={t.id}
+              transform={`translate(${t.x.toFixed(1)}, ${t.y.toFixed(1)}) scale(${t.s})`}
+              d="M 0 0 L -4 -9 M 0 0 L 0 -11 M 0 0 L 4 -8"
+              fill="none"
+              stroke="#6F8A4E"
+              strokeWidth="2"
+              strokeLinecap="round"
+              opacity="0.55"
+            />
+          ))}
 
           {/* Winding S-curve road */}
           <path

@@ -91,7 +91,7 @@ export function Ending() {
               )}
             </section>
 
-            <section className="rounded-lg border-2 border-ink/70 bg-cream/55 p-4 max-h-56 overflow-y-auto">
+            <section className="rounded-lg border-2 border-ink/70 bg-cream/55 p-4">
               <h2 className="text-lg font-extrabold border-b border-dashed border-ink/25 pb-1.5 mb-2">
                 Decision Timeline
               </h2>

@@ -88,6 +88,25 @@ function getInitialDialogue(state: GameState): DialogueState {
       offline: true,
     };
   }
+  if (state.phase === 'transport') {
+    return {
+      npcId: 'narrator',
+      line: `${formatTime(state.minutes)}. Ghar se nikalne ka waqt — kaise jaoge college?`,
+      mood: 'neutral',
+      offline: true,
+    };
+  }
+  if (state.phase === 'lastLeg') {
+    const knowsShortcut = state.memory.includes('asked_sharma');
+    return {
+      npcId: 'narrator',
+      line: knowsShortcut
+        ? `${formatTime(state.minutes)}. Sharma ji ki gali khuli hai — gate tak ka aakhri dash!`
+        : `${formatTime(state.minutes)}. Gate band hone se pehle aakhri dash!`,
+      mood: 'worried',
+      offline: true,
+    };
+  }
   return {
     npcId: 'narrator',
     line: '8:10 AM. Alarm snooze karna bhaari pad gaya. Choose wisely!',

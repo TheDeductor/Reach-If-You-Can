@@ -199,11 +199,13 @@
 }
 
 .iso-walking .iso-leg-a {
+  transform-box: fill-box;
   transform-origin: center top;
   animation: isoLegA 260ms ease-in-out infinite;
 }
 
 .iso-walking .iso-leg-b {
+  transform-box: fill-box;
   transform-origin: center top;
   animation: isoLegB 260ms ease-in-out infinite;
 }
