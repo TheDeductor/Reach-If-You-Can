@@ -139,7 +139,7 @@ export function Ending() {
                   speakNpcLine(
                     'narrator',
                     `${info.title}. ${report?.headline ?? ''}. ${report?.story ?? info.subtitle}`,
-                    { force: true },
+                    { force: true, clipHint: `ending_${state.endingId ?? 'gate_band'}` },
                   )
                 }
                 className="rounded-lg border-2 border-ink bg-white px-3 py-1.5 text-xs font-bold text-ink shadow-[2px_2px_0_#222831] hover:bg-auto-yellow/35 cursor-pointer"

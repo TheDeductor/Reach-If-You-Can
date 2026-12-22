@@ -7,12 +7,23 @@ import { NpcPortrait } from './NpcPortrait';
 
 export function Dialogue() {
   const dialogue = useGameStore((s) => s.dialogue);
+  const phase = useGameStore((s) => s.state.phase);
+  const eventId = useGameStore((s) => s.state.eventId);
   const aiBusy = useGameStore((s) => s.aiBusy);
   const saathiBusy = useGameStore((s) => s.saathiBusy);
   const busy = aiBusy || saathiBusy;
   const npc = NPCS[dialogue.npcId];
   const lastSpokenRef = useRef<string | null>(null);
   const mountedRef = useRef(false);
+
+  const clipHint =
+    dialogue.npcId === 'saathi'
+      ? phase === 'transport' || phase === 'chai' || phase === 'lastLeg'
+        ? `saathi_${phase}`
+        : 'saathi_general'
+      : phase === 'event' && eventId && (dialogue.npcId === 'narrator' || dialogue.npcId === 'rohan')
+        ? `ev_${eventId}`
+        : undefined;
 
   useEffect(() => {
     const key = `${dialogue.npcId}:${dialogue.line}`;
@@ -23,8 +34,8 @@ export function Dialogue() {
     }
     if (key === lastSpokenRef.current || isPlaceholderLine(dialogue.line)) return;
     lastSpokenRef.current = key;
-    speakNpcLine(dialogue.npcId, dialogue.line);
-  }, [dialogue.npcId, dialogue.line]);
+    speakNpcLine(dialogue.npcId, dialogue.line, { mood: dialogue.mood, clipHint });
+  }, [dialogue.npcId, dialogue.line, dialogue.mood, clipHint]);
 
   return (
     <footer className="rounded-2xl border-2 border-ink bg-white px-4 py-2.5 shadow-[3px_3px_0_#222831] flex items-center gap-3.5 min-h-[78px]">
@@ -59,7 +70,13 @@ export function Dialogue() {
             )}
             <button
               type="button"
-              onClick={() => speakNpcLine(dialogue.npcId, dialogue.line, { force: true })}
+              onClick={() =>
+                speakNpcLine(dialogue.npcId, dialogue.line, {
+                  force: true,
+                  mood: dialogue.mood,
+                  clipHint,
+                })
+              }
               title={`Hear ${npc.name} speak this line`}
               className="rounded-full border border-ink/30 bg-[#F6F7F8] px-2 py-0.5 text-[9.5px] font-bold uppercase text-ink/80 hover:bg-auto-yellow/35 cursor-pointer"
             >

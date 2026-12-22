@@ -1,4 +1,4 @@
-import { NpcId } from '../data/npcs';
+import { NpcId, NpcMood } from '../data/npcs';
 import { getAudioPrefs, subscribeAudioPrefs } from './prefs';
 
 interface VoiceProfile {
@@ -7,9 +7,15 @@ interface VoiceProfile {
   volume: number;
 }
 
+export interface SpeakOptions {
+  force?: boolean;
+  mood?: NpcMood;
+  clipHint?: string;
+}
+
 /**
  * Distinct ALL-MALE speech personalities for every character.
- * Used for dynamic/AI lines via speechSynthesis when no pre-rendered MP3 clip matches.
+ * Used only as a secondary fallback when an Indian male browser voice is installed.
  */
 const VOICE_PROFILES: Record<NpcId, VoiceProfile> = {
   raju: { rate: 1.06, pitch: 0.92, volume: 0.96 },
@@ -32,7 +38,7 @@ const PLACEHOLDER_LINES = new Set([
 ]);
 
 /** Pre-rendered neural Indian MALE MP3 clips (hi-IN-MadhurNeural & en-IN-PrabhatNeural). */
-const EXACT_CLIP_MAP: Record<string, string> = {
+export const EXACT_CLIP_MAP: Record<string, string> = {
   'Ek cheez bag mein daal lo — baaki sab raste pe dekha jayega.': 'narrator_pack_start',
   'Naya din, wahi rush! Ek cheez bag mein daalo.': 'narrator_pack_reset',
   'Power bank laga diya! Phone battery +40%.': 'narrator_powerbank',
@@ -56,9 +62,12 @@ const EXACT_CLIP_MAP: Record<string, string> = {
   '9:35 ke baad koi entry nahi. Agli baar time pe nikalna.': 'yadav_too_late',
 };
 
-const PATTERN_CLIPS: ReadonlyArray<{ match: RegExp; clip: string }> = [
+export const PATTERN_CLIPS: ReadonlyArray<{ match: RegExp; clip: string }> = [
   { match: /Ghar se nikalne ka waqt — kaise jaoge college\?/i, clip: 'narrator_departure' },
+  { match: /Sharma ji ki gali khuli hai — gate tak ka aakhri dash!/i, clip: 'last_leg_shortcut' },
+  { match: /Gate band hone se pehle aakhri dash!/i, clip: 'last_leg_main' },
   { match: /Chalo theek hai, ₹\d+ mein chalte hain/i, clip: 'raju_accept_generic' },
+  { match: /₹\d+ done! Chalo fast\./i, clip: 'raju_done_fast' },
   { match: /Arre beta, petrol ka bhav dekha hai\?/i, clip: 'raju_counter_hint' },
   { match: /Aakhiri daam ₹\d+ hai\./i, clip: 'raju_final_generic' },
   { match: /Bus ke bonnet se smoke nikal raha hai/i, clip: 'ev_bus_breakdown' },
@@ -67,9 +76,48 @@ const PATTERN_CLIPS: ReadonlyArray<{ match: RegExp; clip: string }> = [
   { match: /Aasman achanak kala ho gaya/i, clip: 'ev_sudden_rain' },
   { match: /Phatak abhi band hua hai/i, clip: 'ev_crossing_jam' },
   { match: /Ek uncle bade confidence se/i, clip: 'ev_wrong_direction' },
+  { match: /fastest hai \(~\d+ min/i, clip: 'saathi_transport' },
+  { match: /Chai \+ bun ₹15/i, clip: 'saathi_chai' },
+  { match: /Main road \d+ min \(-10E\)/i, clip: 'saathi_lastleg' },
+  { match: /Energy 25 se neeche gayi|min bache hain! Expensive ho/i, clip: 'saathi_general' },
 ];
 
-function findPreRenderedClip(text: string): string | null {
+export function resolveNpcFallbackClip(
+  npcId: NpcId,
+  mood?: NpcMood,
+  clipHint?: string,
+): string | null {
+  if (clipHint) {
+    return clipHint;
+  }
+  switch (npcId) {
+    case 'raju':
+      if (mood === 'happy') return 'raju_accept_generic';
+      if (mood === 'annoyed') return 'raju_annoyed';
+      return 'raju_counter_hint';
+    case 'rohan':
+      return 'rohan_call';
+    case 'sharma':
+      return mood === 'neutral' ? 'sharma_shortcut_dry' : 'sharma_intro';
+    case 'kaka':
+      if (mood === 'happy') return 'kaka_help';
+      if (mood === 'worried') return 'kaka_ignore';
+      return 'kaka_intro';
+    case 'yadav':
+      if (mood === 'happy') return 'yadav_on_time';
+      return 'yadav_plea_rejected';
+    case 'saathi':
+      return 'saathi_general';
+    case 'narrator':
+      return 'narrator_alarm';
+  }
+}
+
+export function findPreRenderedClip(
+  text: string,
+  npcId?: NpcId,
+  options?: SpeakOptions,
+): string | null {
   const trimmed = text.trim();
   const exact = EXACT_CLIP_MAP[trimmed];
   if (exact) return `/audio/voices/${exact}.mp3`;
@@ -77,6 +125,12 @@ function findPreRenderedClip(text: string): string | null {
     if (entry.match.test(trimmed)) {
       return `/audio/voices/${entry.clip}.mp3`;
     }
+  }
+  // If no exact/pattern match (e.g. live Groq AI reply or ending recap), use the matching
+  // neural Indian male fallback clip so Hindi/Hinglish never gets mangled by US speechSynthesis.
+  if (npcId && (!hasIndianMaleBrowserVoice() || options?.clipHint?.startsWith('ending_'))) {
+    const fallback = resolveNpcFallbackClip(npcId, options?.mood, options?.clipHint);
+    if (fallback) return `/audio/voices/${fallback}.mp3`;
   }
   return null;
 }
@@ -138,6 +192,7 @@ function scoreMaleIndianVoice(v: SpeechSynthesisVoice): number {
 }
 
 export function hasIndianMaleBrowserVoice(): boolean {
+  if (typeof window === 'undefined') return false;
   if (!voicesReady) refreshVoices();
   return cachedVoices.some((v) => {
     const lang = v.lang.toLowerCase();
@@ -222,13 +277,15 @@ function speakWithBrowserSynth(npcId: NpcId, text: string): void {
 
 /**
  * Speak a character line:
- *  1. Plays pre-rendered neural Indian MALE MP3 (hi-IN-MadhurNeural / en-IN-PrabhatNeural) when available.
- *  2. Falls back to browser speechSynthesis strictly preferring Indian MALE voices for dynamic AI lines.
+ *  1. Plays exact/pattern-matched pre-rendered neural Indian MALE MP3 clip.
+ *  2. For dynamic AI lines, uses browser speechSynthesis ONLY if a real Indian male voice
+ *     is installed; otherwise plays that character's matching neural Indian MALE MP3 clip
+ *     so US David never mangles Hindi/Hinglish.
  */
 export function speakNpcLine(
   npcId: NpcId,
   text: string,
-  options?: { force?: boolean },
+  options?: SpeakOptions,
 ): void {
   if (typeof window === 'undefined') return;
   if (!options?.force && getAudioPrefs().ttsMuted) return;
@@ -236,7 +293,7 @@ export function speakNpcLine(
 
   stopSpeaking();
 
-  const clipUrl = findPreRenderedClip(text);
+  const clipUrl = findPreRenderedClip(text, npcId, options);
   if (clipUrl) {
     try {
       const audio = new Audio(clipUrl);
@@ -245,20 +302,19 @@ export function speakNpcLine(
       const playPromise = audio.play();
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(() => {
-          // If MP3 playback failed (missing file / autoplay restriction), fallback cleanly
           if (activeAudio === audio) activeAudio = null;
-          if (options?.force) speakWithBrowserSynth(npcId, text);
+          if (hasIndianMaleBrowserVoice()) {
+            speakWithBrowserSynth(npcId, text);
+          }
         });
       }
       return;
     } catch {
-      // Fall through to browser synthesis
+      // Fall through to browser synthesis only if Indian male voice exists
     }
   }
 
-  // For unscripted/dynamic AI lines: auto-speak only if an Indian male browser voice is
-  // installed (or when the user manually clicks Speak), so US David never auto-mangles Hinglish.
-  if (options?.force || hasIndianMaleBrowserVoice()) {
+  if (hasIndianMaleBrowserVoice()) {
     speakWithBrowserSynth(npcId, text);
   }
 }
