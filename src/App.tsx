@@ -4,16 +4,24 @@ import { Game } from './ui/Game';
 import { Pack } from './ui/Pack';
 import { Phone } from './ui/Phone';
 import { Title } from './ui/Title';
+import { AssetGallery } from './ui/world/AssetGallery';
 import { WorldGame } from './ui/world/WorldGame';
 
-function isClassicMode(): boolean {
-  if (typeof window === 'undefined') return false;
-  return new URLSearchParams(window.location.search).get('classic') === '1';
+function getMode(): 'world' | 'classic' | 'assets' {
+  if (typeof window === 'undefined') return 'world';
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('assets') === '1') return 'assets';
+  if (params.get('classic') === '1') return 'classic';
+  return 'world';
 }
 
 export default function App() {
   const phase = useGameStore((s) => s.state.phase);
-  const classic = isClassicMode();
+  const mode = getMode();
+
+  if (mode === 'assets') {
+    return <AssetGallery />;
+  }
 
   return (
     <>
@@ -21,7 +29,7 @@ export default function App() {
       {phase === 'pack' && <Pack />}
       {phase === 'ending' && <Ending />}
       {phase !== 'title' && phase !== 'pack' && phase !== 'ending' && (
-        classic ? <Game /> : <WorldGame />
+        mode === 'classic' ? <Game /> : <WorldGame />
       )}
       <Phone />
     </>

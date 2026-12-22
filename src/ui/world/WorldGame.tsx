@@ -31,7 +31,15 @@ import {
   roadProgressAlongMain,
 } from './layout';
 import { BaraatLights, ChaiSteam, RainPuddles, getSkyColors } from './LifeLayer';
-import { IsoBuilding, NpcFigure, PedestrianSprite, PhaseBlocker, StreetProp, VehicleSprite } from './Sprites';
+import {
+  IsoBuilding,
+  NpcFigure,
+  PedestrianSprite,
+  PhaseBlocker,
+  PlayerSprite,
+  StreetProp,
+  VehicleSprite,
+} from './Sprites';
 
 const PLAYER_RADIUS = 0.42;
 const WALK_SCREEN_PX_PER_SEC = 215; // ~2 min continuous walk across full ~68-unit S-curve
@@ -684,25 +692,8 @@ export function WorldGame() {
               data-depth="12"
               style={{ display: travelVehicle ? 'none' : undefined }}
             >
-              <ellipse rx="13" ry="6.5" fill="#222831" opacity="0.28" />
               <g ref={playerFlipRef}>
-                <g className="iso-leg-a">
-                  <rect x="-5" y="-14" width="4.2" height="14" rx="1.8" fill="#334155" stroke="#222831" strokeWidth="1.2" />
-                </g>
-                <g className="iso-leg-b">
-                  <rect x="0.8" y="-14" width="4.2" height="14" rx="1.8" fill="#334155" stroke="#222831" strokeWidth="1.2" />
-                </g>
-                <g className="iso-body">
-                  {/* Brick backpack */}
-                  <rect x="-12" y="-30" width="6.5" height="14" rx="2" fill="#B5472F" stroke="#222831" strokeWidth="1.6" />
-                  {/* Cream tee */}
-                  <rect x="-8" y="-31" width="16" height="18" rx="4" fill="#FFF4DC" stroke="#222831" strokeWidth="2" />
-                  {/* Head */}
-                  <circle cx="0" cy="-40" r="8.2" fill="#E3B18A" stroke="#222831" strokeWidth="2" />
-                  {/* Dark messy hair */}
-                  <path d="M -8.5 -41 Q -5 -52 3 -51 Q 9 -50 8.5 -40 Q 2 -45 -8.5 -41 Z" fill="#222831" />
-                  <circle cx="3" cy="-40" r="1.4" fill="#222831" />
-                </g>
+                <PlayerSprite />
               </g>
               <rect x="-18" y="-66" width="36" height="13" rx="4" fill="#222831" opacity="0.92" />
               <text y="-56" textAnchor="middle" fontSize="8" fontWeight="800" fill="#FFF4DC">
