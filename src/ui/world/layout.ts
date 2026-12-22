@@ -382,3 +382,89 @@ export function buildAutoWalkPath(from: IsoPoint, target: IsoPoint): IsoPoint[] 
   path.push(target);
   return path;
 }
+
+export interface WorldNpcSpec {
+  id: 'raju' | 'rohan' | 'sharma' | 'kaka' | 'yadav';
+  name: string;
+  role: string;
+  x: number;
+  y: number;
+  facing: 1 | -1;
+}
+
+export const WORLD_NPCS: readonly WorldNpcSpec[] = [
+  { id: 'raju', name: 'Raju', role: 'Auto', x: 10.6, y: 4.1, facing: -1 },
+  { id: 'rohan', name: 'Rohan', role: 'Friend', x: 8.6, y: 3.8, facing: 1 },
+  { id: 'sharma', name: 'Sharma ji', role: 'Chai', x: 10.8, y: 15.6, facing: 1 },
+  { id: 'kaka', name: 'Kaka', role: 'Lost', x: 17.6, y: 20.1, facing: -1 },
+  { id: 'yadav', name: 'Guard Yadav', role: 'Gate', x: 27.9, y: 26.2, facing: -1 },
+];
+
+export type PropKind =
+  | 'tree'
+  | 'pole'
+  | 'scooter'
+  | 'parked_auto'
+  | 'cow'
+  | 'stools'
+  | 'kettle_table'
+  | 'barrier_north'
+  | 'barrier_south'
+  | 'college_arch';
+
+export interface WorldPropSpec {
+  id: string;
+  kind: PropKind;
+  x: number;
+  y: number;
+  color?: string;
+}
+
+export const WORLD_PROPS: readonly WorldPropSpec[] = [
+  // Trees
+  { id: 't1', kind: 'tree', x: 4.8, y: 2.2 },
+  { id: 't2', kind: 'tree', x: 13.0, y: 3.4 },
+  { id: 't3', kind: 'tree', x: 1.9, y: 10.0 },
+  { id: 't4', kind: 'tree', x: 16.5, y: 16.5 },
+  { id: 't5', kind: 'tree', x: 13.2, y: 23.8 },
+  { id: 't6', kind: 'tree', x: 24.4, y: 20.0 },
+  { id: 't7', kind: 'tree', x: 26.2, y: 29.8 },
+  { id: 't8', kind: 'tree', x: 22.8, y: 27.8 },
+
+  // Utility poles along street (connected by wires)
+  { id: 'p1', kind: 'pole', x: 6.2, y: 2.9 },
+  { id: 'p2', kind: 'pole', x: 12.2, y: 6.0 },
+  { id: 'p3', kind: 'pole', x: 14.0, y: 12.0 },
+  { id: 'p4', kind: 'pole', x: 15.8, y: 18.2 },
+  { id: 'p5', kind: 'pole', x: 21.8, y: 22.0 },
+  { id: 'p6', kind: 'pole', x: 26.0, y: 24.2 },
+
+  // Parked vehicles
+  { id: 'auto1', kind: 'parked_auto', x: 11.4, y: 4.0 },
+  { id: 'sc1', kind: 'scooter', x: 7.9, y: 3.9, color: '#1F7A4D' },
+  { id: 'sc2', kind: 'scooter', x: 4.9, y: 6.4, color: '#B5472F' },
+  { id: 'sc3', kind: 'scooter', x: 19.8, y: 20.3, color: '#F4B400' },
+
+  // Cow resting near hospital turn / Kaka
+  { id: 'cow1', kind: 'cow', x: 16.1, y: 22.6 },
+
+  // Chai tapri furniture
+  { id: 'kettle1', kind: 'kettle_table', x: 10.7, y: 16.3 },
+  { id: 'stool1', kind: 'stools', x: 11.2, y: 17.0 },
+
+  // Railway crossing barrier gates
+  { id: 'bar1', kind: 'barrier_north', x: 14.2, y: 9.0 },
+  { id: 'bar2', kind: 'barrier_south', x: 16.0, y: 11.2 },
+
+  // College gate arch
+  { id: 'arch1', kind: 'college_arch', x: 27.6, y: 26.6 },
+];
+
+export const WIRE_PAIRS: ReadonlyArray<[string, string]> = [
+  ['p1', 'p2'],
+  ['p2', 'p3'],
+  ['p3', 'p4'],
+  ['p4', 'p5'],
+  ['p5', 'p6'],
+];
+

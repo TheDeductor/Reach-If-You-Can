@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { GATE_CLOSE_MINUTES, formatTime } from '../../game/state';
+import { GATE_CLOSE_MINUTES, TransportId, formatTime } from '../../game/state';
 import { useGameStore } from '../../store/gameStore';
 import { Dialogue } from '../Dialogue';
 import { CenterScene } from '../Game';
@@ -21,13 +21,18 @@ import {
   LANDMARKS,
   MAIN_ROAD,
   SHORTCUT_GALI,
+  WIRE_PAIRS,
+  WORLD_NPCS,
+  WORLD_PROPS,
   buildAutoWalkPath,
   getLandmarkByPhase,
 } from './layout';
+import { IsoBuilding, NpcFigure, StreetProp, VehicleSprite } from './Sprites';
 
 const PLAYER_RADIUS = 0.42;
 const WALK_SCREEN_PX_PER_SEC = 230;
 const AUTO_WALK_ISO_PER_SEC = 6.5;
+const TRAVEL_DURATION_MS = 1500;
 
 function isTypingTarget(el: Element | null): boolean {
   if (!el) return false;
@@ -58,6 +63,15 @@ function sortDepthChildren(container: SVGGElement | null) {
   }
 }
 
+interface TravelState {
+  path: IsoPoint[];
+  total: number;
+  startTime: number;
+  startMinutes: number;
+  endMinutes: number;
+  vehicle: TransportId;
+}
+
 export function WorldGame() {
   const state = useGameStore((s) => s.state);
   const phoneOpen = useGameStore((s) => s.phoneOpen);
@@ -73,6 +87,8 @@ export function WorldGame() {
   const [popupOpen, setPopupOpen] = useState(false);
   const [nearObjective, setNearObjective] = useState(true);
   const [isAutoWalking, setIsAutoWalking] = useState(false);
+  const [travelVehicle, setTravelVehicle] = useState<TransportId | null>(null);
+  const [displayMinutes, setDisplayMinutes] = useState<number>(state.minutes);
 
   // Refs updated at 60 FPS inside rAF — zero React re-renders per frame
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -80,6 +96,8 @@ export function WorldGame() {
   const depthLayerRef = useRef<SVGGElement | null>(null);
   const playerRef = useRef<SVGGElement | null>(null);
   const playerFlipRef = useRef<SVGGElement | null>(null);
+  const travelVehicleRef = useRef<SVGGElement | null>(null);
+  const travelFlipRef = useRef<SVGGElement | null>(null);
 
   const initialSpot = getLandmarkByPhase(state.phase);
   const playerPosRef = useRef<IsoPoint>({ x: initialSpot.x, y: initialSpot.y });
@@ -88,6 +106,9 @@ export function WorldGame() {
   const lastDepthBucketRef = useRef(-999);
   const keysRef = useRef<Set<string>>(new Set());
   const autoWalkRef = useRef<{ path: IsoPoint[]; dist: number; total: number } | null>(null);
+  const travelRef = useRef<TravelState | null>(null);
+  const lastClockShownRef = useRef<number>(state.minutes);
+
   const nearRef = useRef(true);
   const popupOpenRef = useRef(false);
   const phoneOpenRef = useRef(false);
@@ -97,38 +118,113 @@ export function WorldGame() {
   phoneOpenRef.current = phoneOpen;
   activeLandmarkRef.current = activeLandmark;
 
-  // Close popup automatically when leaving a phase cleanly to the next stop
+  // Detect phase transitions for 1.5s display-only vehicle travel animation
   const prevPhaseRef = useRef(state.phase);
+  const prevMinutesRef = useRef(state.minutes);
   useEffect(() => {
-    if (prevPhaseRef.current !== state.phase) {
-      prevPhaseRef.current = state.phase;
-      setPopupOpen(false);
-      // Clear held keys on phase switch so player stops cleanly
-      keysRef.current.clear();
-    }
-  }, [state.phase]);
+    const prevPhase = prevPhaseRef.current;
+    const prevMinutes = prevMinutesRef.current;
+    prevPhaseRef.current = state.phase;
+    prevMinutesRef.current = state.minutes;
 
-  // Precomputed static road/ground strings
+    if (prevPhase === state.phase) {
+      if (!travelRef.current) {
+        setDisplayMinutes(state.minutes);
+      }
+      return;
+    }
+
+    setPopupOpen(false);
+    keysRef.current.clear();
+    autoWalkRef.current = null;
+    setIsAutoWalking(false);
+
+    const isTransportTravel =
+      (prevPhase === 'transport' || prevPhase === 'bargain') && state.phase === 'event';
+    const isLastLegTravel = prevPhase === 'lastLeg' && state.phase === 'gate';
+
+    if (isTransportTravel || isLastLegTravel) {
+      const targetSpot = getLandmarkByPhase(state.phase);
+      const lastLog = state.log[state.log.length - 1]?.text.toLowerCase() ?? '';
+      const tookShortcut = isLastLegTravel && lastLog.includes('shortcut');
+      const path = tookShortcut
+        ? [...SHORTCUT_GALI]
+        : buildAutoWalkPath(playerPosRef.current, targetSpot);
+
+      const vehicle: TransportId = isLastLegTravel ? 'walk' : state.transport ?? 'walk';
+      travelRef.current = {
+        path,
+        total: polylineLength(path),
+        startTime: performance.now(),
+        startMinutes: prevMinutes,
+        endMinutes: state.minutes,
+        vehicle,
+      };
+      setTravelVehicle(vehicle);
+      lastClockShownRef.current = prevMinutes;
+      setDisplayMinutes(prevMinutes);
+    } else {
+      setDisplayMinutes(state.minutes);
+    }
+  }, [state.phase, state.minutes, state.transport, state.log]);
+
+  // Precomputed static SVG geometry
   const groundPoly = useMemo(() => isoGroundQuad(-2, -2, 36, 36), []);
   const mainRoadD = useMemo(() => buildRoadPathD(MAIN_ROAD), []);
   const shortcutD = useMemo(() => buildRoadPathD(SHORTCUT_GALI), []);
   const buildingPolys = useMemo(
     () =>
       BUILDINGS.map((b) => ({
-        ...b,
+        building: b,
         poly: isoBoxPolygons(b.x, b.y, b.w, b.d, b.h),
       })),
     [],
   );
 
-  // Keyboard listeners with strict typing guard
+  // Overhead catenary wire curves between utility poles
+  const wirePaths = useMemo(() => {
+    return WIRE_PAIRS.map(([idA, idB]) => {
+      const pa = WORLD_PROPS.find((p) => p.id === idA);
+      const pb = WORLD_PROPS.find((p) => p.id === idB);
+      if (!pa || !pb) return null;
+      const sa = isoToScreen(pa.x, pa.y);
+      const sb = isoToScreen(pb.x, pb.y);
+      const mx = (sa.x + sb.x) / 2;
+      const my = (sa.y + sb.y) / 2 - 58;
+      return `M ${sa.x.toFixed(1)} ${(sa.y - 72).toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${sb.x.toFixed(1)} ${(sb.y - 72).toFixed(1)}`;
+    }).filter((d): d is string => d !== null);
+  }, []);
+
+  // Keyboard listeners with strict typing guard + Space to skip travel
   useEffect(() => {
+    const finishTravelNow = () => {
+      const tr = travelRef.current;
+      if (!tr) return;
+      const endPt = tr.path[tr.path.length - 1] ?? playerPosRef.current;
+      playerPosRef.current = endPt;
+      travelRef.current = null;
+      setTravelVehicle(null);
+      setDisplayMinutes(tr.endMinutes);
+      lastClockShownRef.current = tr.endMinutes;
+      setPopupOpen(true);
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (isTypingTarget(document.activeElement)) {
         return;
       }
 
       const key = e.key.toLowerCase();
+
+      // Skip travel animation on Space
+      if (travelRef.current) {
+        if (key === ' ') {
+          finishTravelNow();
+        }
+        e.preventDefault();
+        return;
+      }
+
       if (key === 'escape') {
         if (popupOpenRef.current) {
           setPopupOpen(false);
@@ -172,25 +268,22 @@ export function WorldGame() {
     };
   }, []);
 
-  // Main 60 FPS rAF loop (zero React re-renders per frame)
+  // Main 60 FPS rAF loop (zero React re-renders per frame during walking)
   useEffect(() => {
     let rafId = 0;
     let lastTime = performance.now();
 
-    const applyPlayerDom = (moving: boolean) => {
-      const p = playerPosRef.current;
+    const applyActorDom = (el: SVGGElement | null, flipEl: SVGGElement | null, p: IsoPoint, moving: boolean) => {
       const sp = isoToScreen(p.x, p.y);
-      const pEl = playerRef.current;
-      if (pEl) {
-        pEl.setAttribute('transform', `translate(${sp.x.toFixed(1)}, ${sp.y.toFixed(1)})`);
-        pEl.dataset.depth = (p.x + p.y).toFixed(2);
-        pEl.classList.toggle('iso-walking', moving);
+      if (el) {
+        el.setAttribute('transform', `translate(${sp.x.toFixed(1)}, ${sp.y.toFixed(1)})`);
+        el.dataset.depth = (p.x + p.y).toFixed(2);
+        el.classList.toggle('iso-walking', moving);
       }
-      if (playerFlipRef.current) {
-        playerFlipRef.current.setAttribute('transform', `scale(${facingRef.current}, 1)`);
+      if (flipEl) {
+        flipEl.setAttribute('transform', `scale(${facingRef.current}, 1)`);
       }
 
-      // Only re-sort DOM children when depth bucket actually changes
       const bucket = Math.floor((p.x + p.y) * 2);
       if (bucket !== lastDepthBucketRef.current) {
         lastDepthBucketRef.current = bucket;
@@ -198,29 +291,55 @@ export function WorldGame() {
       }
     };
 
-    applyPlayerDom(false);
+    // Initial depth sort for buildings, props, NPCs, player
+    sortDepthChildren(depthLayerRef.current);
+    applyActorDom(playerRef.current, playerFlipRef.current, playerPosRef.current, false);
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
       let moving = false;
+      const tr = travelRef.current;
 
-      if (!popupOpenRef.current && !phoneOpenRef.current) {
+      if (tr) {
+        const rawT = Math.min(1, (now - tr.startTime) / TRAVEL_DURATION_MS);
+        const easedT = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+        const prevPt = playerPosRef.current;
+        const nextPt = samplePolyline(tr.path, easedT);
+        const screenDx = (nextPt.x - prevPt.x - (nextPt.y - prevPt.y)) * 32;
+        if (Math.abs(screenDx) > 0.2) {
+          facingRef.current = screenDx >= 0 ? 1 : -1;
+        }
+        playerPosRef.current = nextPt;
+        applyActorDom(travelVehicleRef.current, travelFlipRef.current, nextPt, true);
+
+        const rolledMin = Math.round(tr.startMinutes + (tr.endMinutes - tr.startMinutes) * rawT);
+        if (rolledMin !== lastClockShownRef.current) {
+          lastClockShownRef.current = rolledMin;
+          setDisplayMinutes(rolledMin);
+        }
+
+        if (rawT >= 1) {
+          travelRef.current = null;
+          setTravelVehicle(null);
+          setDisplayMinutes(tr.endMinutes);
+          lastClockShownRef.current = tr.endMinutes;
+          applyActorDom(playerRef.current, playerFlipRef.current, nextPt, false);
+          setPopupOpen(true);
+        }
+      } else if (!popupOpenRef.current && !phoneOpenRef.current) {
         const auto = autoWalkRef.current;
         if (auto) {
           moving = true;
           auto.dist += AUTO_WALK_ISO_PER_SEC * dt;
           const t = auto.total === 0 ? 1 : Math.min(1, auto.dist / auto.total);
           const nextPt = samplePolyline(auto.path, t);
-          const dx = nextPt.x - playerPosRef.current.x;
-          const dy = nextPt.y - playerPosRef.current.y;
-          const screenDx = (dx - dy) * 32;
+          const screenDx = (nextPt.x - playerPosRef.current.x - (nextPt.y - playerPosRef.current.y)) * 32;
           if (Math.abs(screenDx) > 0.2) {
             facingRef.current = screenDx >= 0 ? 1 : -1;
           }
           playerPosRef.current = nextPt;
-
           if (t >= 1) {
             autoWalkRef.current = null;
             setIsAutoWalking(false);
@@ -239,14 +358,13 @@ export function WorldGame() {
           if (sx !== 0 || sy !== 0) {
             moving = true;
             const len = Math.hypot(sx, sy);
-            const nsx = (sx / len) * WALK_SCREEN_PX_PER_SEC * dt;
-            const nsy = (sy / len) * WALK_SCREEN_PX_PER_SEC * dt;
-            const isoDelta = screenDeltaToIso(nsx, nsy);
-
+            const isoDelta = screenDeltaToIso(
+              (sx / len) * WALK_SCREEN_PX_PER_SEC * dt,
+              (sy / len) * WALK_SCREEN_PX_PER_SEC * dt,
+            );
             if (sx !== 0) {
               facingRef.current = sx > 0 ? 1 : -1;
             }
-
             const prev = playerPosRef.current;
             playerPosRef.current = resolveSlideCollision(
               prev.x,
@@ -258,9 +376,10 @@ export function WorldGame() {
             );
           }
         }
+        applyActorDom(playerRef.current, playerFlipRef.current, playerPosRef.current, moving);
+      } else {
+        applyActorDom(playerRef.current, playerFlipRef.current, playerPosRef.current, false);
       }
-
-      applyPlayerDom(moving);
 
       // Smooth camera follow
       const targetCam = isoToScreen(playerPosRef.current.x, playerPosRef.current.y);
@@ -296,6 +415,7 @@ export function WorldGame() {
   }, []);
 
   const handleGoThere = () => {
+    if (travelRef.current) return;
     const path = buildAutoWalkPath(playerPosRef.current, activeLandmark);
     const total = polylineLength(path);
     if (total < 0.8) {
@@ -307,7 +427,7 @@ export function WorldGame() {
     setPopupOpen(false);
   };
 
-  const minutesLeft = GATE_CLOSE_MINUTES - state.minutes;
+  const minutesLeft = GATE_CLOSE_MINUTES - displayMinutes;
   const isLate = minutesLeft < 0;
   const isTired = state.energy < 25;
   const canUseItem = state.item !== null && state.item !== 'cash' && !state.itemUsed;
@@ -355,7 +475,7 @@ export function WorldGame() {
             const a = isoToScreen(11.5, 11.8);
             const b = isoToScreen(18.5, 8.2);
             return (
-              <g opacity="0.85">
+              <g opacity="0.9">
                 <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#B5472F" strokeWidth="6" />
                 <line x1={a.x} y1={a.y + 8} x2={b.x} y2={b.y + 8} stroke="#B5472F" strokeWidth="6" />
                 <line
@@ -379,7 +499,7 @@ export function WorldGame() {
             strokeWidth={knowsShortcut ? '28' : '22'}
             strokeLinecap="round"
             strokeLinejoin="round"
-            opacity={knowsShortcut ? 0.9 : 0.3}
+            opacity={knowsShortcut ? 0.92 : 0.28}
           />
           {knowsShortcut && (
             <path
@@ -398,12 +518,12 @@ export function WorldGame() {
             return (
               <g key={lm.id} transform={`translate(${sp.x.toFixed(1)}, ${sp.y.toFixed(1)})`}>
                 <ellipse
-                  rx={isActive ? 34 : 24}
-                  ry={isActive ? 17 : 12}
+                  rx={isActive ? 34 : 22}
+                  ry={isActive ? 17 : 11}
                   fill={isActive ? '#F4B400' : '#FFF4DC'}
                   stroke="#222831"
                   strokeWidth="2"
-                  opacity={isActive ? 0.9 : 0.55}
+                  opacity={isActive ? 0.92 : 0.55}
                 />
                 {isActive && (
                   <ellipse
@@ -415,44 +535,39 @@ export function WorldGame() {
                     className="iso-beacon"
                   />
                 )}
-                <text
-                  y="30"
-                  textAnchor="middle"
-                  fontSize="11"
-                  fontWeight="800"
-                  fill="#222831"
-                >
+                <text y="30" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#222831">
                   {lm.label}
                 </text>
               </g>
             );
           })}
 
-          {/* Depth-sorted buildings + player */}
+          {/* Depth-sorted buildings, props, NPCs, player & travel vehicle */}
           <g ref={depthLayerRef}>
-            {buildingPolys.map((b) => (
-              <g key={b.id} data-depth={b.poly.depth.toFixed(2)}>
-                <polygon points={b.poly.shadow} fill="#222831" opacity="0.16" />
-                <polygon points={b.poly.left} fill={b.left} stroke="#222831" strokeWidth="2" />
-                <polygon points={b.poly.right} fill={b.right} stroke="#222831" strokeWidth="2" />
-                <polygon points={b.poly.top} fill={b.roof} stroke="#222831" strokeWidth="2" />
-                {b.label && (
-                  <text
-                    x={b.poly.topCenter.x}
-                    y={b.poly.topCenter.y + 4}
-                    textAnchor="middle"
-                    fontSize="9.5"
-                    fontWeight="800"
-                    fill="#222831"
-                  >
-                    {b.label}
-                  </text>
-                )}
-              </g>
+            {buildingPolys.map(({ building, poly }) => (
+              <IsoBuilding key={building.id} building={building} poly={poly} />
             ))}
 
-            {/* Stage 1 simple walkable player figure (upgraded in Stage 2) */}
-            <g ref={playerRef} data-depth="8">
+            {WORLD_PROPS.map((prop) => (
+              <StreetProp
+                key={prop.id}
+                kind={prop.kind}
+                x={prop.x}
+                y={prop.y}
+                color={prop.color}
+              />
+            ))}
+
+            {WORLD_NPCS.map((npc) => (
+              <NpcFigure key={npc.id} npc={npc} />
+            ))}
+
+            {/* Player figure (hidden during vehicle travel tween) */}
+            <g
+              ref={playerRef}
+              data-depth="8"
+              style={{ display: travelVehicle ? 'none' : undefined }}
+            >
               <ellipse rx="13" ry="6.5" fill="#222831" opacity="0.28" />
               <g ref={playerFlipRef}>
                 <g className="iso-leg-a">
@@ -462,25 +577,37 @@ export function WorldGame() {
                   <rect x="1" y="-14" width="4" height="14" rx="2" fill="#222831" />
                 </g>
                 <g className="iso-body">
+                  {/* Backpack */}
+                  <rect x="-12" y="-29" width="6" height="13" rx="2" fill="#B5472F" stroke="#222831" strokeWidth="1.5" />
                   <rect x="-8" y="-30" width="16" height="18" rx="4" fill="#1F7A4D" stroke="#222831" strokeWidth="2" />
                   <circle cx="0" cy="-38" r="8" fill="#E3B18A" stroke="#222831" strokeWidth="2" />
                   <path d="M -8 -39 Q 0 -50 8 -39 Z" fill="#222831" />
                   <circle cx="3" cy="-38" r="1.4" fill="#222831" />
                 </g>
               </g>
-              <rect
-                x="-18"
-                y="-64"
-                width="36"
-                height="13"
-                rx="4"
-                fill="#222831"
-                opacity="0.88"
-              />
+              <rect x="-18" y="-64" width="36" height="13" rx="4" fill="#222831" opacity="0.9" />
               <text y="-54" textAnchor="middle" fontSize="8" fontWeight="800" fill="#FFF4DC">
                 YOU
               </text>
             </g>
+
+            {/* Travel vehicle sprite */}
+            <g
+              ref={travelVehicleRef}
+              data-depth="8"
+              style={{ display: travelVehicle ? undefined : 'none' }}
+            >
+              <g ref={travelFlipRef}>
+                {travelVehicle && <VehicleSprite kind={travelVehicle} />}
+              </g>
+            </g>
+          </g>
+
+          {/* Overhead drooping wires drawn cleanly above poles */}
+          <g fill="none" stroke="#222831" strokeWidth="1.4" opacity="0.45" pointerEvents="none">
+            {wirePaths.map((d, idx) => (
+              <path key={idx} d={d} />
+            ))}
           </g>
         </g>
       </svg>
@@ -489,8 +616,12 @@ export function WorldGame() {
       <div className="absolute left-3 top-3 z-20 flex flex-col gap-2 max-w-[300px]">
         <div className="rounded-xl border-2 border-ink bg-white/95 px-3 py-2 shadow-[3px_3px_0_#222831] flex items-center gap-3">
           <div>
-            <p className="text-[9.5px] font-bold uppercase text-ink/60 leading-none">Clock</p>
-            <p className="text-lg font-extrabold leading-tight tabular-nums">{formatTime(state.minutes)}</p>
+            <p className="text-[9.5px] font-bold uppercase text-ink/60 leading-none">
+              {travelVehicle ? 'Travelling...' : 'Clock'}
+            </p>
+            <p className="text-lg font-extrabold leading-tight tabular-nums">
+              {formatTime(displayMinutes)}
+            </p>
             <p className={`text-[10px] font-bold ${isLate ? 'text-brick' : 'text-auto-green'}`}>
               {isLate ? `${Math.abs(minutesLeft)}m late` : `${minutesLeft}m left`}
             </p>
@@ -508,15 +639,17 @@ export function WorldGame() {
         <div className="rounded-xl border-2 border-ink bg-auto-yellow/95 px-3 py-2 shadow-[3px_3px_0_#222831] flex items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="text-[9px] font-bold uppercase tracking-wider text-ink/70">Objective</p>
-            <p className="text-xs font-extrabold truncate">{activeLandmark.label} — {activeLandmark.promptText}</p>
+            <p className="text-xs font-extrabold truncate">
+              {activeLandmark.label} — {activeLandmark.promptText}
+            </p>
           </div>
           <button
             type="button"
             onClick={handleGoThere}
-            disabled={actionLock}
+            disabled={actionLock || travelVehicle !== null}
             className="shrink-0 rounded-lg border-2 border-ink bg-auto-green px-2.5 py-1 text-[11px] font-bold text-cream cursor-pointer disabled:opacity-50"
           >
-            {isAutoWalking ? 'Walking...' : 'Go there'}
+            {travelVehicle ? 'En route' : isAutoWalking ? 'Walking...' : 'Go there'}
           </button>
         </div>
 
@@ -552,8 +685,15 @@ export function WorldGame() {
         <Map compact />
       </div>
 
+      {/* Travel banner (Space to skip) */}
+      {travelVehicle && (
+        <div className="absolute left-1/2 bottom-[102px] -translate-x-1/2 z-20 rounded-xl border-2 border-ink bg-ink text-cream px-4 py-2 text-xs font-extrabold shadow-[4px_4px_0_#F4B400]">
+          Travelling by {travelVehicle.toUpperCase()} · Press <span className="text-auto-yellow">Space</span> to skip
+        </div>
+      )}
+
       {/* Center Interaction Cue */}
-      {nearObjective && !popupOpen && !phoneOpen && (
+      {!travelVehicle && nearObjective && !popupOpen && !phoneOpen && (
         <button
           type="button"
           onClick={() => setPopupOpen(true)}
@@ -564,7 +704,7 @@ export function WorldGame() {
       )}
 
       {/* Bottom Controls Hint (when away from spot) */}
-      {!nearObjective && !popupOpen && !phoneOpen && (
+      {!travelVehicle && !nearObjective && !popupOpen && !phoneOpen && (
         <div className="absolute left-1/2 bottom-[102px] -translate-x-1/2 z-20 rounded-lg border border-ink/40 bg-white/90 px-3 py-1 text-[11px] font-semibold text-ink/80">
           WASD / Arrows to walk · Head to <strong>{activeLandmark.label}</strong>
         </div>
@@ -590,7 +730,7 @@ export function WorldGame() {
       </div>
 
       {/* Ticket Popup Modal (reuses existing CenterScene & store actions) */}
-      {popupOpen && (
+      {popupOpen && !travelVehicle && (
         <div
           className="fixed inset-0 z-30 bg-ink/40 flex items-center justify-center p-4"
           onClick={() => setPopupOpen(false)}
