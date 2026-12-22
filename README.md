@@ -4,10 +4,22 @@
 
 <p align="center">
   <a href="https://reachifyoucan.netlify.app/"><strong>▶ Play it free in your browser</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/TheDeductor/Reach-If-You-Can/blob/main/reach-if-you-can-demo.mp4"><strong>🎬 Watch 84s Narrated Demo (MP4)</strong></a>
 </p>
 
 <p align="center">
   <sub>No install. No sign-up. About five minutes for one run.</sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/TheDeductor/Reach-If-You-Can/blob/main/reach-if-you-can-demo.mp4">
+    <img src="docs/demo-preview.gif" alt="Reach If You Can — 84s Gameplay Demo Preview (click to watch MP4 with audio)" width="100%" />
+  </a>
+</p>
+
+<p align="center">
+  <sub>Click the preview above to watch the full 84-second narrated gameplay demo with Indian voiceovers &amp; SFX.</sub>
 </p>
 
 ---
@@ -69,7 +81,7 @@ npm run dev
 Open the local address Vite prints. To check everything:
 
 ```bash
-npm test        # 40 tests: game engine, AI client, world layout
+npm test        # 46 tests: game engine, AI client, world layout, TTS coverage
 npm run build   # type check + production build
 ```
 
