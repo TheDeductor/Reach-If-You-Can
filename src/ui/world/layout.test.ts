@@ -4,6 +4,7 @@ import {
   LANDMARKS,
   MAIN_ROAD,
   PHASE_BLOCKERS,
+  PROP_COLLIDERS,
   SHORTCUT_GALI,
   WORLD_NPCS,
   WORLD_PROPS,
@@ -45,6 +46,16 @@ describe('2.5D world geometric integrity', () => {
       expect(b.maxRoadIndex, `blocker ${b.spotId} < next`).toBeLessThan(nextProg);
       expect(blockerProg, `sprite ${b.spotId} near max`).toBeGreaterThan(lmProg);
       expect(blockerProg, `sprite ${b.spotId} < next`).toBeLessThan(nextProg);
+    }
+  });
+
+  it('keeps every landmark and road waypoint clear of solid prop colliders', () => {
+    for (const lm of LANDMARKS) {
+      expect(collidesAny(lm.x, lm.y, 0.35, PROP_COLLIDERS), `landmark ${lm.id}`).toBe(false);
+    }
+    for (let i = 0; i < MAIN_ROAD.length; i += 1) {
+      const p = MAIN_ROAD[i]!;
+      expect(collidesAny(p.x, p.y, 0.3, PROP_COLLIDERS), `road pt ${i} (${p.x},${p.y})`).toBe(false);
     }
   });
 

@@ -215,17 +215,17 @@
 .iso-walking .iso-leg-a {
   transform-box: fill-box;
   transform-origin: center top;
-  animation: isoLegA 260ms ease-in-out infinite;
+  animation: isoLegA 300ms ease-in-out infinite;
 }
 
 .iso-walking .iso-leg-b {
   transform-box: fill-box;
   transform-origin: center top;
-  animation: isoLegB 260ms ease-in-out infinite;
+  animation: isoLegB 300ms ease-in-out infinite;
 }
 
 .iso-walking .iso-body {
-  animation: isoBob 260ms ease-in-out infinite;
+  animation: isoBob 300ms ease-in-out infinite;
 }
 
 .iso-beacon {
@@ -270,6 +270,11 @@
 
 .crossing-lamp-alt {
   animation: crossingBlink 0.9s steps(1, end) infinite 0.45s;
+}
+
+.rail-closed .crossing-lamp,
+.rail-closed .crossing-lamp-alt {
+  animation-duration: 0.32s;
 }
 
 @keyframes steamRise {

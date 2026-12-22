@@ -21,6 +21,7 @@ import {
   INTERACTION_RADIUS,
   LANDMARKS,
   MAIN_ROAD,
+  PROP_COLLIDERS,
   SHORTCUT_GALI,
   WIRE_PAIRS,
   WORLD_NPCS,
@@ -57,9 +58,47 @@ import {
 } from './Sprites';
 
 const PLAYER_RADIUS = 0.42;
-const WALK_SCREEN_PX_PER_SEC = 215; // ~2 min continuous walk across full ~68-unit S-curve
-const AUTO_WALK_ISO_PER_SEC = 18; // "Go there" auto-walk: ~0.8-1.2 s, Space skips
+const WALK_SCREEN_PX_PER_SEC = 140; // calmer walking pace; do not rush the player
+const AUTO_WALK_ISO_PER_SEC = 12; // "Go there" auto-walk, Space skips
 const TRAVEL_DURATION_MS = 1200; // fast display-only ride animation, Space skips
+
+/** Building colliders + every solid prop and NPC. */
+const ALL_COLLIDERS = [...COLLIDERS, ...PROP_COLLIDERS];
+
+// Fixed railway timetable (seconds; one full cycle = 18 s, train pass = 4 s).
+const TRAIN_CYCLE_SEC = 18;
+const TRAIN_GATE_CLOSE_AT = 1.5; // boom gates start closing
+const TRAIN_ARRIVE_AT = 2.3; // train enters the frame
+const TRAIN_CLEAR_AT = 6.3; // train has fully left
+const TRAIN_GATE_OPEN_AT = 6.8; // boom gates open again
+const TRAIN_START_X = -360;
+const TRAIN_TRAVEL_X = 1400;
+const TRAIN_HOLD_X = 150; // nose stops just before the road while the player is on the tracks
+
+// Road-progress zone around the railway crossing (MAIN_ROAD index 6 = crossing pad).
+const RAIL_ZONE_START = 5.3;
+const RAIL_ZONE_END = 6.7;
+
+const RAIL_TRACK_START: IsoPoint = { x: 19.5, y: 22.8 };
+const RAIL_TRACK_END: IsoPoint = { x: 33.5, y: 14.8 };
+
+// State of the moving background traffic (auto + two pedestrians).
+type AmbientKey = 'auto' | 'ped1' | 'ped2';
+
+interface AmbientActorState {
+  t: number; // progress along MAIN_ROAD (0..1)
+  dir: 1 | -1;
+  speed: number; // progress per second
+  isoOffX: number;
+  isoOffY: number;
+  side: number; // current sideways screen shift
+  sideTarget: number;
+  sideShift: number; // sideways shift used to squeeze past the player
+  blockedSince: number; // ms timestamp, 0 when not blocked
+  nextMsgAt: number;
+  msg: number;
+  radius: number; // screen px distance at which the actor stops for the player
+}
 
 function isTypingTarget(el: Element | null): boolean {
   if (!el) return false;
@@ -218,50 +257,92 @@ function ZebraCrossing({ x, y, angle }: { x: number; y: number; angle: number })
   );
 }
 
-/** A small passenger train that periodically crosses the railway in the background. */
-function PassingTrain() {
-  const a = isoToScreen(19.5, 22.8);
+/** Straight steel railway: ballast bed, wooden sleepers and twin rails. */
+function RailTrack() {
+  const a = isoToScreen(RAIL_TRACK_START.x, RAIL_TRACK_START.y);
+  const b = isoToScreen(RAIL_TRACK_END.x, RAIL_TRACK_END.y);
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy);
+  const ux = dx / len;
+  const uy = dy / len;
+  const nx = -uy;
+  const ny = ux;
+  const ext = 560;
+  const a2 = { x: a.x - ux * ext, y: a.y - uy * ext };
+  const b2 = { x: b.x + ux * ext, y: b.y + uy * ext };
+  const total = len + ext * 2;
+  const sleepers: { x: number; y: number }[] = [];
+  for (let d = 0; d <= total; d += 19) {
+    sleepers.push({ x: a2.x + ux * d, y: a2.y + uy * d });
+  }
+  const rail = (off: number) => ({
+    x1: a2.x + nx * off,
+    y1: a2.y + ny * off,
+    x2: b2.x + nx * off,
+    y2: b2.y + ny * off,
+  });
   return (
-    <g
-      transform={`translate(${a.x.toFixed(1)}, ${a.y.toFixed(1)}) rotate(7.76)`}
-      opacity="0.95"
-      pointerEvents="none"
-    >
-      <g>
-        <animateTransform
-          attributeName="transform"
-          type="translate"
-          values="-360 0; 1040 0"
-          dur="11s"
-          begin="1.5s"
-          repeatCount="indefinite"
+    <g pointerEvents="none">
+      <line x1={a2.x} y1={a2.y} x2={b2.x} y2={b2.y} stroke="#8E9AA6" strokeWidth="42" opacity="0.5" />
+      <line x1={a2.x} y1={a2.y} x2={b2.x} y2={b2.y} stroke="#C9D2DA" strokeWidth="36" />
+      {sleepers.map((s, i) => (
+        <line
+          key={i}
+          x1={s.x - nx * 16}
+          y1={s.y - ny * 16}
+          x2={s.x + nx * 16}
+          y2={s.y + ny * 16}
+          stroke="#5A4638"
+          strokeWidth="4.5"
+          strokeLinecap="round"
         />
-        {[0, 46, 92].map((ox, i) => (
-          <g key={i} transform={`translate(${ox - 70}, 0)`}>
-            {i === 0 ? (
-              <>
-                <path
-                  d="M 0 -22 L 42 -22 L 42 0 L 0 0 Z"
-                  fill={BRICK_LIGHT}
-                  stroke={INK}
-                  strokeWidth="1.8"
-                  strokeLinejoin="round"
-                />
-                <rect x="4" y="-17" width="24" height="8" rx="1.2" fill={SLATE} stroke={INK} strokeWidth="1" />
-              </>
-            ) : (
-              <>
-                <rect x="0" y="-20" width="42" height="20" rx="3" fill={WHITE} stroke={INK} strokeWidth="1.8" />
-                <rect x="5" y="-16" width="13" height="8" rx="1.2" fill={SLATE} stroke={INK} strokeWidth="1" />
-                <rect x="22" y="-20" width="16" height="20" fill={GREEN} stroke={INK} strokeWidth="1.4" />
-              </>
-            )}
-            <rect x="3" y="-3" width="36" height="3.5" rx="1" fill={YELLOW} stroke={INK} strokeWidth="0.8" />
-            <circle cx="10" cy="4" r="3.4" fill={INK} />
-            <circle cx="32" cy="4" r="3.4" fill={INK} />
-          </g>
+      ))}
+      {[-8, 8].map((off) => (
+        <g key={off}>
+          <line {...rail(off)} stroke="#2F3640" strokeWidth="4.2" />
+          <line {...rail(off - 0.9)} stroke="#C9D2DA" strokeWidth="1.1" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** Two striped boom gates across the road. They close when a train is due. */
+function RailGate({ closed }: { closed: boolean }) {
+  const c = isoToScreen(26, 19);
+  const pPrev = isoToScreen(24, 15);
+  const pNext = isoToScreen(24.5, 23);
+  const tx = pNext.x - pPrev.x;
+  const ty = pNext.y - pPrev.y;
+  const tl = Math.hypot(tx, ty);
+  const ux = tx / tl;
+  const uy = ty / tl;
+  const nx = -uy;
+  const ny = ux;
+  // Place the two booms on either side of the crossing pad, not over it.
+  const armA = { x: c.x - ux * 74 + nx * 46, y: c.y - uy * 74 + ny * 46 };
+  const armB = { x: c.x + ux * 74 - nx * 46, y: c.y + uy * 74 - ny * 46 };
+  const closedA = (Math.atan2(-ny, -nx) * 180) / Math.PI;
+  const closedB = (Math.atan2(ny, nx) * 180) / Math.PI;
+  const arm = (key: string, p: { x: number; y: number }, closedAngle: number) => (
+    <g key={key} transform={`translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)})`}>
+      <ellipse cx="0" cy="1" rx="7" ry="3.2" fill={INK} opacity="0.3" />
+      <rect x="-4" y="-31" width="8" height="33" fill={YELLOW} stroke={INK} strokeWidth="1.6" />
+      <circle cx="0" cy="-34" r="3.4" fill={BRICK} stroke={INK} strokeWidth="1.2" />
+      <g transform={`rotate(${(closed ? closedAngle : -90).toFixed(1)})`}>
+        <rect x="0" y="-4" width="96" height="8" rx="2" fill={WHITE} stroke={INK} strokeWidth="1.6" />
+        {[12, 32, 52, 72].map((off) => (
+          <line key={off} x1={off} y1="-4" x2={off + 9} y2="4" stroke={BRICK} strokeWidth="6" />
         ))}
+        <circle cx="96" cy="0" r="4" fill={YELLOW} stroke={INK} strokeWidth="1.2" />
       </g>
+    </g>
+  );
+  return (
+    <g pointerEvents="none">
+      {arm('a', armA, closedA)}
+      {arm('b', armB, closedB)}
     </g>
   );
 }
@@ -297,6 +378,68 @@ export function WorldGame() {
   const ambientAutoRef = useRef<SVGGElement | null>(null);
   const ambientPed1Ref = useRef<SVGGElement | null>(null);
   const ambientPed2Ref = useRef<SVGGElement | null>(null);
+  const ambientAutoBubbleRef = useRef<SVGGElement | null>(null);
+  const ambientPed1BubbleRef = useRef<SVGGElement | null>(null);
+  const ambientPed2BubbleRef = useRef<SVGGElement | null>(null);
+  const ambientAutoTextRef = useRef<SVGTextElement | null>(null);
+  const ambientPed1TextRef = useRef<SVGTextElement | null>(null);
+  const ambientPed2TextRef = useRef<SVGTextElement | null>(null);
+  const ambientStateRef = useRef<Record<AmbientKey, AmbientActorState>>({
+    auto: {
+      t: 0.18,
+      dir: 1,
+      speed: 0.03,
+      isoOffX: 0.85,
+      isoOffY: -0.65,
+      side: 0,
+      sideTarget: 0,
+      sideShift: 52,
+      blockedSince: 0,
+      nextMsgAt: 0,
+      msg: 0,
+      radius: 42,
+    },
+    ped1: {
+      t: 0.25,
+      dir: 1,
+      speed: 0.016,
+      isoOffX: -1.1,
+      isoOffY: 0.9,
+      side: 0,
+      sideTarget: 0,
+      sideShift: 30,
+      blockedSince: 0,
+      nextMsgAt: 0,
+      msg: 0,
+      radius: 26,
+    },
+    ped2: {
+      t: 0.75,
+      dir: -1,
+      speed: 0.014,
+      isoOffX: 1.0,
+      isoOffY: 0.8,
+      side: 0,
+      sideTarget: 0,
+      sideShift: 28,
+      blockedSince: 0,
+      nextMsgAt: 0,
+      msg: 0,
+      radius: 24,
+    },
+  });
+  const ambientPosRef = useRef<Record<AmbientKey, { x: number; y: number }>>({
+    auto: { x: 0, y: 0 },
+    ped1: { x: 0, y: 0 },
+    ped2: { x: 0, y: 0 },
+  });
+  // Railway: fixed timetable clock, boom gate state and train DOM refs.
+  const [railClosed, setRailClosed] = useState(false);
+  const railClosedRef = useRef(false);
+  const trainClockRef = useRef(8.5);
+  const trainRef = useRef<SVGGElement | null>(null);
+  const trainMoveRef = useRef<SVGGElement | null>(null);
+  const trainHornRef = useRef<SVGGElement | null>(null);
 
   const initialSpot = getLandmarkByPhase(state.phase);
   const playerPosRef = useRef<IsoPoint>({ x: initialSpot.x, y: initialSpot.y });
@@ -591,6 +734,91 @@ export function WorldGame() {
       }
     };
 
+    const AMBIENT_MSG: Record<AmbientKey, readonly string[]> = {
+      auto: ['HONK! HONK!', 'Hatt ja bhai!', 'Side de na!'],
+      ped1: ['Side do yaar!', 'Excuse me!', 'Aage jaana hai!'],
+      ped2: ['Zara hatna!', 'Arre sunte ho!', 'Gali do bhai!'],
+    };
+
+    // Moving background traffic: advance along the road. If the player stands in
+    // the way, the actor stops, honks or abuses, then squeezes around the player.
+    const stepAmbient = (key: AmbientKey, nowMs: number, dt: number) => {
+      const st = ambientStateRef.current[key];
+      const el = key === 'auto' ? ambientAutoRef.current : key === 'ped1' ? ambientPed1Ref.current : ambientPed2Ref.current;
+      const bubble =
+        key === 'auto'
+          ? ambientAutoBubbleRef.current
+          : key === 'ped1'
+            ? ambientPed1BubbleRef.current
+            : ambientPed2BubbleRef.current;
+      const textEl =
+        key === 'auto'
+          ? ambientAutoTextRef.current
+          : key === 'ped1'
+            ? ambientPed1TextRef.current
+            : ambientPed2TextRef.current;
+      const base = samplePolyline(MAIN_ROAD, st.t);
+      const sp = isoToScreen(base.x + st.isoOffX, base.y + st.isoOffY);
+      st.side += (st.sideTarget - st.side) * Math.min(1, dt * 7);
+      const x = sp.x + st.side;
+      const y = sp.y;
+      ambientPosRef.current[key] = { x, y };
+      const ps = isoToScreen(playerPosRef.current.x, playerPosRef.current.y);
+      const gap = Math.hypot(ps.x - x, ps.y - y);
+      const blocked = gap < st.radius;
+      if (blocked) {
+        if (st.blockedSince === 0) {
+          st.blockedSince = nowMs;
+          st.nextMsgAt = nowMs;
+        }
+        if (bubble) bubble.style.display = '';
+        if (textEl && nowMs >= st.nextMsgAt) {
+          const list = AMBIENT_MSG[key];
+          textEl.textContent = list[st.msg % list.length]!;
+          st.msg += 1;
+          st.nextMsgAt = nowMs + 1000;
+        }
+        // Wait and complain first, then squeeze around the player.
+        if (nowMs - st.blockedSince > 1700 && st.sideTarget === 0) {
+          const away = ps.x >= x ? -1 : 1;
+          st.sideTarget = away * st.sideShift;
+        }
+      } else {
+        if (bubble) bubble.style.display = 'none';
+        if (gap > 170) {
+          st.blockedSince = 0;
+          st.sideTarget = 0;
+        }
+        st.t = (st.t + st.dir * st.speed * dt + 1) % 1;
+      }
+      if (el) {
+        el.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+        el.dataset.depth = (base.x + base.y + (key === 'auto' ? 0.2 : key === 'ped1' ? 0.1 : 0.3)).toFixed(2);
+      }
+    };
+
+    // True when the player candidate position does not overlap a traffic actor.
+    const actorClear = (p: IsoPoint): boolean => {
+      const s = isoToScreen(p.x, p.y);
+      const a = ambientPosRef.current;
+      return (
+        Math.hypot(s.x - a.auto.x, s.y - a.auto.y) > 40 &&
+        Math.hypot(s.x - a.ped1.x, s.y - a.ped1.y) > 24 &&
+        Math.hypot(s.x - a.ped2.x, s.y - a.ped2.y) > 24
+      );
+    };
+
+    // Closed boom gates: block entering the rail zone from either side, but let a
+    // player who is already on the tracks walk off them.
+    const railBlockedMove = (from: IsoPoint, to: IsoPoint): boolean => {
+      if (!railClosedRef.current) return false;
+      const p0 = roadProgressAlongMain(from.x, from.y);
+      const p1 = roadProgressAlongMain(to.x, to.y);
+      const wasInside = p0 >= RAIL_ZONE_START && p0 <= RAIL_ZONE_END;
+      const willInside = p1 >= RAIL_ZONE_START && p1 <= RAIL_ZONE_END;
+      return !wasInside && willInside;
+    };
+
     sortDepthChildren(depthLayerRef.current);
     applyActorDom(playerRef.current, playerFlipRef.current, playerPosRef.current, false);
 
@@ -598,27 +826,39 @@ export function WorldGame() {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      // Ambient passing auto & pedestrians along road (pure DOM transform!)
-      const tAuto = ((now / 1000) * 0.045) % 1;
-      const autoPt = samplePolyline(MAIN_ROAD, tAuto);
-      if (ambientAutoRef.current) {
-        const sp = isoToScreen(autoPt.x + 0.85, autoPt.y - 0.65);
-        ambientAutoRef.current.setAttribute('transform', `translate(${sp.x.toFixed(1)}, ${sp.y.toFixed(1)})`);
-        ambientAutoRef.current.dataset.depth = (autoPt.x + autoPt.y).toFixed(2);
+      // Ambient auto & pedestrians along the road (solid: they stop for the player)
+      stepAmbient('auto', now, dt);
+      stepAmbient('ped1', now, dt);
+      stepAmbient('ped2', now, dt);
+
+      // Fixed-timetable railway crossing (one cycle = 18 s, pass = 4 s)
+      const playerProgNow = roadProgressAlongMain(playerPosRef.current.x, playerPosRef.current.y);
+      const playerOnTracks = playerProgNow >= RAIL_ZONE_START && playerProgNow <= RAIL_ZONE_END;
+      const clockBefore = trainClockRef.current;
+      const inPassWindow = clockBefore >= TRAIN_ARRIVE_AT && clockBefore < TRAIN_CLEAR_AT;
+      // Hold the timetable and the closed gate while the player stands on the tracks.
+      const trainClock = inPassWindow && playerOnTracks ? clockBefore : (clockBefore + dt) % TRAIN_CYCLE_SEC;
+      trainClockRef.current = trainClock;
+      const gateClosed = trainClock >= TRAIN_GATE_CLOSE_AT && trainClock < TRAIN_GATE_OPEN_AT;
+      if (gateClosed !== railClosedRef.current) {
+        railClosedRef.current = gateClosed;
+        setRailClosed(gateClosed);
       }
-      const tPed1 = ((now / 1000) * 0.02 + 0.2) % 1;
-      const ped1Pt = samplePolyline(MAIN_ROAD, tPed1);
-      if (ambientPed1Ref.current) {
-        const sp = isoToScreen(ped1Pt.x - 1.1, ped1Pt.y + 0.9);
-        ambientPed1Ref.current.setAttribute('transform', `translate(${sp.x.toFixed(1)}, ${sp.y.toFixed(1)})`);
-        ambientPed1Ref.current.dataset.depth = (ped1Pt.x + ped1Pt.y).toFixed(2);
+      const trainPassing = trainClock >= TRAIN_ARRIVE_AT && trainClock < TRAIN_CLEAR_AT;
+      const trainWaiting = trainPassing && playerOnTracks;
+      if (trainRef.current) {
+        if (trainPassing) {
+          trainRef.current.style.display = '';
+          const rawT = Math.min(1, Math.max(0, (trainClock - TRAIN_ARRIVE_AT) / (TRAIN_CLEAR_AT - TRAIN_ARRIVE_AT)));
+          const rawX = TRAIN_START_X + rawT * TRAIN_TRAVEL_X;
+          const x = trainWaiting ? Math.min(rawX, TRAIN_HOLD_X) : rawX;
+          trainMoveRef.current?.setAttribute('transform', `translate(${x.toFixed(1)}, 0)`);
+        } else {
+          trainRef.current.style.display = 'none';
+        }
       }
-      const tPed2 = (1 - ((now / 1000) * 0.018 + 0.55) % 1 + 1) % 1;
-      const ped2Pt = samplePolyline(MAIN_ROAD, tPed2);
-      if (ambientPed2Ref.current) {
-        const sp = isoToScreen(ped2Pt.x + 1.0, ped2Pt.y + 0.8);
-        ambientPed2Ref.current.setAttribute('transform', `translate(${sp.x.toFixed(1)}, ${sp.y.toFixed(1)})`);
-        ambientPed2Ref.current.dataset.depth = (ped2Pt.x + ped2Pt.y).toFixed(2);
+      if (trainHornRef.current) {
+        trainHornRef.current.style.display = trainWaiting ? '' : 'none';
       }
 
       let moving = false;
@@ -654,7 +894,14 @@ export function WorldGame() {
         const auto = autoWalkRef.current;
         if (auto) {
           moving = true;
-          auto.dist += AUTO_WALK_ISO_PER_SEC * dt;
+          const prevPt = playerPosRef.current;
+          const candidateDist = auto.dist + AUTO_WALK_ISO_PER_SEC * dt;
+          const candidateT = auto.total === 0 ? 1 : Math.min(1, candidateDist / auto.total);
+          const candidatePt = samplePolyline(auto.path, candidateT);
+          // Solid world: wait at a closed rail gate or behind a honking actor.
+          if (!railBlockedMove(prevPt, candidatePt) && actorClear(candidatePt)) {
+            auto.dist = candidateDist;
+          }
           const t = auto.total === 0 ? 1 : Math.min(1, auto.dist / auto.total);
           const nextPt = samplePolyline(auto.path, t);
           const screenDx = (nextPt.x - playerPosRef.current.x - (nextPt.y - playerPosRef.current.y)) * 32;
@@ -695,30 +942,34 @@ export function WorldGame() {
               prev.x + isoDelta.x,
               prev.y + isoDelta.y,
               PLAYER_RADIUS,
-              COLLIDERS,
+              ALL_COLLIDERS,
               1.5,
               58.5,
             );
 
-            // Enforce tight walkable corridor & phase-gate blocker (no wandering off / no skipping ahead)
+            // Enforce tight corridor, phase blocker, closed rail gate, solid props/NPCs and traffic
             const inCorridor = isInsideWalkableCorridor(slid.x, slid.y, knowsShortcutRef.current);
             const blocker = activeBlockerRef.current;
             const pastBlocker =
               blocker !== null &&
               roadProgressAlongMain(slid.x, slid.y) > blocker.maxRoadIndex;
 
-            if (inCorridor && !pastBlocker) {
+            if (inCorridor && !pastBlocker && !railBlockedMove(prev, slid) && actorClear(slid)) {
               playerPosRef.current = slid;
             } else {
-              // Allow sliding along X or Y individually if still inside corridor & behind blocker
+              // Allow sliding along X or Y individually if still valid
               const tryX = { x: slid.x, y: prev.y };
               const tryY = { x: prev.x, y: slid.y };
               const okX =
                 isInsideWalkableCorridor(tryX.x, tryX.y, knowsShortcutRef.current) &&
-                (!blocker || roadProgressAlongMain(tryX.x, tryX.y) <= blocker.maxRoadIndex);
+                (!blocker || roadProgressAlongMain(tryX.x, tryX.y) <= blocker.maxRoadIndex) &&
+                !railBlockedMove(prev, tryX) &&
+                actorClear(tryX);
               const okY =
                 isInsideWalkableCorridor(tryY.x, tryY.y, knowsShortcutRef.current) &&
-                (!blocker || roadProgressAlongMain(tryY.x, tryY.y) <= blocker.maxRoadIndex);
+                (!blocker || roadProgressAlongMain(tryY.x, tryY.y) <= blocker.maxRoadIndex) &&
+                !railBlockedMove(prev, tryY) &&
+                actorClear(tryY);
               if (okX) {
                 playerPosRef.current = tryX;
               } else if (okY) {
@@ -792,7 +1043,7 @@ export function WorldGame() {
     >
       {/* Full-screen 2.5D Isometric SVG World */}
       <svg
-        className="absolute inset-0 h-full w-full"
+        className={`absolute inset-0 h-full w-full${railClosed ? ' rail-closed' : ''}`}
         aria-label="Walkable 2.5D Indian street"
         style={{ filter: isTired ? 'saturate(0.75)' : undefined, transition: 'filter 400ms ease' }}
       >
@@ -891,29 +1142,44 @@ export function WorldGame() {
           <ZebraCrossing x={12.2} y={6.8} angle={44.5} />
           <ZebraCrossing x={44.2} y={44.35} angle={65} />
 
-          {/* Railway track across Crossing (3. Rail Crossing) */}
-          {(() => {
-            const a = isoToScreen(19.5, 22.8);
-            const b = isoToScreen(33.5, 14.8);
-            return (
-              <>
-                <g opacity="0.95">
-                  <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#B5472F" strokeWidth="7" />
-                  <line x1={a.x} y1={a.y + 10} x2={b.x} y2={b.y + 10} stroke="#B5472F" strokeWidth="7" />
-                  <line
-                    x1={a.x}
-                    y1={a.y + 5}
-                    x2={b.x}
-                    y2={b.y + 5}
-                    stroke="#222831"
-                    strokeWidth="12"
-                    strokeDasharray="4 14"
-                  />
+          {/* Steel railway, closing boom gates and the fixed-timetable train */}
+          <RailTrack />
+          <RailGate closed={railClosed} />
+          <g
+            ref={trainRef}
+            transform={`translate(${isoToScreen(RAIL_TRACK_START.x, RAIL_TRACK_START.y).x.toFixed(1)}, ${isoToScreen(RAIL_TRACK_START.x, RAIL_TRACK_START.y).y.toFixed(1)}) rotate(7.76)`}
+            opacity="0.97"
+            pointerEvents="none"
+            style={{ display: 'none' }}
+          >
+            <g ref={trainMoveRef} transform={`translate(${TRAIN_START_X}, 0)`}>
+              {[0, 46, 92].map((ox, i) => (
+                <g key={i} transform={`translate(${ox - 70}, 0)`}>
+                  {i === 2 ? (
+                    <>
+                      <path
+                        d="M 0 -22 L 42 -22 L 42 0 L 0 0 Z"
+                        fill={BRICK_LIGHT}
+                        stroke={INK}
+                        strokeWidth="1.8"
+                        strokeLinejoin="round"
+                      />
+                      <rect x="4" y="-17" width="24" height="8" rx="1.2" fill={SLATE} stroke={INK} strokeWidth="1" />
+                    </>
+                  ) : (
+                    <>
+                      <rect x="0" y="-20" width="42" height="20" rx="3" fill={WHITE} stroke={INK} strokeWidth="1.8" />
+                      <rect x="5" y="-16" width="13" height="8" rx="1.2" fill={SLATE} stroke={INK} strokeWidth="1" />
+                      <rect x="22" y="-20" width="16" height="20" fill={GREEN} stroke={INK} strokeWidth="1.4" />
+                    </>
+                  )}
+                  <rect x="3" y="-3" width="36" height="3.5" rx="1" fill={YELLOW} stroke={INK} strokeWidth="0.8" />
+                  <circle cx="10" cy="4" r="3.4" fill={INK} />
+                  <circle cx="32" cy="4" r="3.4" fill={INK} />
                 </g>
-                <PassingTrain />
-              </>
-            );
-          })()}
+              ))}
+            </g>
+          </g>
 
           {/* Narrow Gali Shortcut (highlighted ONLY after asked_sharma) */}
           <path
@@ -1025,15 +1291,30 @@ export function WorldGame() {
 
             {activeBlocker && <PhaseBlocker blocker={activeBlocker} />}
 
-            {/* Ambient passing traffic (updated via rAF) */}
-            <g ref={ambientAutoRef} data-depth="10" opacity="0.9">
+            {/* Ambient traffic with honk/abuse bubbles (updated via rAF) */}
+            <g ref={ambientAutoRef} data-depth="10">
               <VehicleSprite kind="shared" />
+              <g ref={ambientAutoBubbleRef} style={{ display: 'none' }}>
+                <rect x="-46" y="-78" width="92" height="20" rx="6" fill={WHITE} stroke={INK} strokeWidth="2" />
+                <polygon points="-6,-58 6,-58 0,-51" fill={WHITE} stroke={INK} strokeWidth="2" />
+                <text ref={ambientAutoTextRef} x="0" y="-64" textAnchor="middle" fontSize="8.5" fontWeight="900" fill={INK} />
+              </g>
             </g>
             <g ref={ambientPed1Ref} data-depth="12">
               <PedestrianSprite variant={1} />
+              <g ref={ambientPed1BubbleRef} style={{ display: 'none' }}>
+                <rect x="-42" y="-70" width="84" height="19" rx="6" fill={WHITE} stroke={INK} strokeWidth="2" />
+                <polygon points="-5,-51 5,-51 0,-44" fill={WHITE} stroke={INK} strokeWidth="2" />
+                <text ref={ambientPed1TextRef} x="0" y="-56.5" textAnchor="middle" fontSize="8" fontWeight="900" fill={INK} />
+              </g>
             </g>
             <g ref={ambientPed2Ref} data-depth="20">
               <PedestrianSprite variant={2} />
+              <g ref={ambientPed2BubbleRef} style={{ display: 'none' }}>
+                <rect x="-42" y="-70" width="84" height="19" rx="6" fill={WHITE} stroke={INK} strokeWidth="2" />
+                <polygon points="-5,-51 5,-51 0,-44" fill={WHITE} stroke={INK} strokeWidth="2" />
+                <text ref={ambientPed2TextRef} x="0" y="-56.5" textAnchor="middle" fontSize="8" fontWeight="900" fill={INK} />
+              </g>
             </g>
 
             {/* Reference-matched Student Player figure */}
@@ -1061,6 +1342,20 @@ export function WorldGame() {
                 {travelVehicle && <VehicleSprite kind={travelVehicle} />}
               </g>
             </g>
+          </g>
+
+          {/* Train horn bubble while the train waits for the player to clear the tracks */}
+          <g
+            ref={trainHornRef}
+            transform={`translate(${isoToScreen(26, 19).x.toFixed(1)}, ${(isoToScreen(26, 19).y - 76).toFixed(1)})`}
+            pointerEvents="none"
+            style={{ display: 'none' }}
+          >
+            <rect x="-50" y="-30" width="100" height="21" rx="6" fill={WHITE} stroke={INK} strokeWidth="2" />
+            <polygon points="-6,-9 6,-9 0,-2" fill={WHITE} stroke={INK} strokeWidth="2" />
+            <text x="0" y="-16" textAnchor="middle" fontSize="8.5" fontWeight="900" fill={BRICK}>
+              HONK! HAT JAO!
+            </text>
           </g>
 
           {/* Overhead drooping wires */}

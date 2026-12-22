@@ -432,13 +432,56 @@ export const WORLD_PROPS: readonly WorldPropSpec[] = [
   { id: 'bench2', kind: 'bench', x: 27.6, y: 38.6 },
   { id: 'oranges1', kind: 'oranges', x: 39.2, y: 39.2 },
 
-  // Rail crossing signal lamps & barrier gates
+  // Rail crossing warning signal (the barrier gates themselves are animated in WorldGame)
   { id: 'sig1', kind: 'signal_lamp', x: 24.4, y: 17.6 },
-  { id: 'bar1', kind: 'barrier_north', x: 24.8, y: 17.8 },
-  { id: 'bar2', kind: 'barrier_south', x: 27.2, y: 20.4 },
 
   // College gate twin brick clock tower arch
   { id: 'arch1', kind: 'college_arch', x: 52.8, y: 49.4 },
+];
+
+/** Half extents (iso units) of street props that physically block the player. */
+const PROP_HALF_EXTENTS: Partial<Record<PropKind, { hx: number; hy: number }>> = {
+  neem_tree: { hx: 0.5, hy: 0.45 },
+  small_tree: { hx: 0.38, hy: 0.34 },
+  pole: { hx: 0.22, hy: 0.22 },
+  street_lamp: { hx: 0.2, hy: 0.2 },
+  scooter: { hx: 0.5, hy: 0.28 },
+  parked_auto: { hx: 0.62, hy: 0.45 },
+  cow_resting: { hx: 0.72, hy: 0.48 },
+  cow_standing: { hx: 0.55, hy: 0.4 },
+  stools: { hx: 0.42, hy: 0.32 },
+  kettle_table: { hx: 0.5, hy: 0.35 },
+  bench: { hx: 0.62, hy: 0.28 },
+  oranges: { hx: 0.32, hy: 0.26 },
+  signal_lamp: { hx: 0.18, hy: 0.18 },
+};
+
+/**
+ * Solid world objects: trees, poles, lamps, parked vehicles, cows, furniture,
+ * spilled oranges, the crossing signal and all standing NPCs.
+ * Used for player movement only (buildings stay in COLLIDERS).
+ */
+export const PROP_COLLIDERS: readonly IsoCollider[] = [
+  ...WORLD_PROPS.flatMap((p) => {
+    const h = PROP_HALF_EXTENTS[p.kind];
+    if (!h) return [];
+    return [
+      {
+        id: p.id,
+        x: p.x - h.hx,
+        y: p.y - h.hy,
+        w: h.hx * 2,
+        d: h.hy * 2,
+      },
+    ];
+  }),
+  ...WORLD_NPCS.map((n) => ({
+    id: `npc-${n.id}`,
+    x: n.x - 0.3,
+    y: n.y - 0.26,
+    w: 0.6,
+    d: 0.52,
+  })),
 ];
 
 export const WIRE_PAIRS: ReadonlyArray<[string, string]> = [
