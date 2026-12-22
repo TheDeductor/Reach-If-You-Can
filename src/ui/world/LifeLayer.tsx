@@ -54,44 +54,31 @@ export function RainPuddles() {
   );
 }
 
-/** Festive string lights & triangle bunting pennants during baraat_jam */
-export function BaraatLights() {
-  const a = isoToScreen(22.6, 14.5);
-  const b = isoToScreen(28.0, 17.5);
-  const c = isoToScreen(21.5, 19.5);
-  const d = isoToScreen(27.2, 22.5);
-
-  const renderString = (p1: { x: number; y: number }, p2: { x: number; y: number }, key: string) => {
-    const count = 8;
-    const midX = (p1.x + p2.x) / 2;
-    const midY = (p1.y + p2.y) / 2 + 16;
-    const pathD = `M ${p1.x.toFixed(1)} ${(p1.y - 46).toFixed(1)} Q ${midX.toFixed(1)} ${(midY - 46).toFixed(1)} ${p2.x.toFixed(1)} ${(p2.y - 46).toFixed(1)}`;
-    const bulbs = Array.from({ length: count }, (_, idx) => {
-      const t = (idx + 1) / (count + 1);
-      const x = (1 - t) * (1 - t) * p1.x + 2 * (1 - t) * t * midX + t * t * p2.x;
-      const y = (1 - t) * (1 - t) * (p1.y - 46) + 2 * (1 - t) * t * (midY - 46) + t * t * (p2.y - 46);
-      const fill = idx % 2 === 0 ? YELLOW : BRICK;
-      return (
-        <g key={`${key}-${idx}`} transform={`translate(${x.toFixed(1)}, ${y.toFixed(1)})`}>
-          <polygon points="-4,0 4,0 0,9" fill={fill} stroke={INK} strokeWidth="0.9" />
-          <circle cy="2" r="3" fill={idx % 2 === 0 ? WHITE : YELLOW} className={idx % 2 === 0 ? 'baraat-bulb-a' : 'baraat-bulb-b'} />
-        </g>
-      );
-    });
-    return (
-      <g key={key}>
-        <line x1={p1.x} y1={p1.y} x2={p1.x} y2={p1.y - 46} stroke={INK} strokeWidth="2.5" />
-        <line x1={p2.x} y1={p2.y} x2={p2.x} y2={p2.y - 46} stroke={INK} strokeWidth="2.5" />
-        <path d={pathD} fill="none" stroke={INK} strokeWidth="1.8" />
-        {bulbs}
-      </g>
-    );
-  };
-
+/** Flashing caution beacons & phatak-closed warning right before the railway barricade */
+export function CrossingQueueWarning() {
+  const sp = isoToScreen(24.9, 16.0);
   return (
-    <g pointerEvents="none">
-      {renderString(a, b, 's1')}
-      {renderString(c, d, 's2')}
+    <g transform={`translate(${sp.x.toFixed(1)}, ${sp.y.toFixed(1)})`} pointerEvents="none">
+      {/* Left caution lamp */}
+      <g transform="translate(-52, -10)">
+        <rect x="-2.5" y="-32" width="5" height="32" fill={INK} />
+        <circle cy="-36" r="6" fill={BRICK} stroke={INK} strokeWidth="1.6" className="crossing-lamp" />
+        <circle cy="-36" r="10" fill={YELLOW} opacity="0.28" className="crossing-lamp" />
+      </g>
+      {/* Right caution lamp */}
+      <g transform="translate(52, 8)">
+        <rect x="-2.5" y="-32" width="5" height="32" fill={INK} />
+        <circle cy="-36" r="6" fill={BRICK} stroke={INK} strokeWidth="1.6" className="crossing-lamp-alt" />
+        <circle cy="-36" r="10" fill={YELLOW} opacity="0.28" className="crossing-lamp-alt" />
+      </g>
+      {/* Small warning board */}
+      <g transform="translate(0, -54)">
+        <rect x="-56" y="-11" width="112" height="18" rx="4" fill={YELLOW} stroke={INK} strokeWidth="1.8" />
+        <text textAnchor="middle" y="1" fontSize="8" fontWeight="900" fill={INK}>
+          PHATAK BAND · TRAIN
+        </text>
+      </g>
+      <circle cx="-4" cy="-35" r="2.2" fill={WHITE} opacity="0.8" />
     </g>
   );
 }

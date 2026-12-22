@@ -33,7 +33,7 @@ import {
   roadProgressAlongMain,
 } from './layout';
 import type { FlavorDistrictSpec } from './layout';
-import { BaraatLights, ChaiSteam, RainPuddles, getSkyColors } from './LifeLayer';
+import { ChaiSteam, CrossingQueueWarning, RainPuddles, getSkyColors } from './LifeLayer';
 import {
   BRICK,
   BRICK_LIGHT,
@@ -359,7 +359,7 @@ export function WorldGame() {
   const activeBlocker = getActivePhaseBlocker(state.phase);
   const knowsShortcut = state.memory.includes('asked_sharma');
   const rained = state.eventId === 'sudden_rain';
-  const baraat = state.eventId === 'baraat_jam';
+  const crossingJam = state.eventId === 'crossing_jam';
 
   const [popupOpen, setPopupOpen] = useState(false);
   const [nearObjective, setNearObjective] = useState(true);
@@ -1365,9 +1365,9 @@ export function WorldGame() {
             ))}
           </g>
 
-          {/* Life overlays (chai steam, baraat string lights) */}
+          {/* Life overlays (chai steam, railway crossing warning) */}
           <ChaiSteam />
-          {baraat && <BaraatLights />}
+          {crossingJam && <CrossingQueueWarning />}
         </g>
       </svg>
 

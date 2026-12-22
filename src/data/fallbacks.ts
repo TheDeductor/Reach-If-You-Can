@@ -74,8 +74,8 @@ export function getEventFallbackNarration(eventId: EventId, memory: readonly Mem
       return `${rohanNote}Bike ka fuel needle bilkul red line pe kaamp raha hai.`;
     case 'sudden_rain':
       return 'Aasman achanak kala ho gaya. Tez boondein girne lagi hain!';
-    case 'baraat_jam':
-      return `${rajuNote || rohanNote}Aage dhol-tasha aur baraat ne poori sadak block kar rakhi hai!`;
+    case 'crossing_jam':
+      return `${rajuNote || rohanNote}Phatak abhi band hua hai — barricade ke aage lambi line lagi hai!`;
     case 'wrong_direction':
       return 'Ek uncle bade confidence se doosri gali ki taraf ishara kar rahe hain.';
   }

@@ -65,6 +65,13 @@ describe('2.5D world geometric integrity', () => {
     }
   });
 
+  it('stops the crossing objective and phase blocker strictly before the railway tracks', () => {
+    const crossing = LANDMARKS.find((l) => l.id === 'crossing')!;
+    const blocker = PHASE_BLOCKERS.find((b) => b.spotId === 'crossing')!;
+    expect(roadProgressAlongMain(crossing.x, crossing.y)).toBeLessThan(5.3);
+    expect(blocker.maxRoadIndex).toBeLessThan(5.3);
+  });
+
   it('gates the shortcut gali behind asked_sharma', () => {
     const midGali = SHORTCUT_GALI[2]!;
     expect(isInsideWalkableCorridor(midGali.x, midGali.y, false)).toBe(false);

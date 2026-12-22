@@ -53,7 +53,7 @@ export const GameStateSchema = z.object({
       'rail_crossing',
       'fuel_low',
       'sudden_rain',
-      'baraat_jam',
+      'crossing_jam',
       'wrong_direction',
     ])
     .nullable(),

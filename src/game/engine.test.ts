@@ -85,7 +85,7 @@ describe('each transport reaches an ending', () => {
       { type: 'START' },
       { type: 'PICK_ITEM', item: 'powerbank' },
       { type: 'CHOOSE_TRANSPORT', transport: 'own' },
-      { type: 'BARGAIN_OFFER', offer: 130, nextEventId: 'baraat_jam' },
+      { type: 'BARGAIN_OFFER', offer: 130, nextEventId: 'crossing_jam' },
       { type: 'CHOOSE_EVENT_OPTION', optionId: 'walk_gali' },
       { type: 'LEAVE_CHAI' },
       { type: 'RESOLVE_KAKA', help: false },
@@ -150,7 +150,7 @@ describe('no softlocks: broke player and 0% battery', () => {
       { type: 'START' },
       { type: 'PICK_ITEM', item: 'powerbank' },
       { type: 'CHOOSE_TRANSPORT', transport: 'own' },
-      { type: 'BARGAIN_OFFER', offer: 150, nextEventId: 'baraat_jam' },
+      { type: 'BARGAIN_OFFER', offer: 150, nextEventId: 'crossing_jam' },
     ]);
     expect(s.money).toBe(0);
 

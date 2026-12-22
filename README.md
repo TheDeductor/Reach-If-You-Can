@@ -18,7 +18,7 @@ You slept through your alarm.
 
 It is 8:10 AM in Mumbai, the exam hall opens at 9:30, and your phone is at 30%. You have ₹150 in your pocket, a power bank that is not fully charged, and a city that has no intention of moving out of your way.
 
-You step out of your building into a bright, noisy morning that feels way too big for one small student. The auto stand is just up the road. Raju wants a fare you cannot afford. Rohan is already late too. A baraat is blocking the main road, the railway crossing has its own plans, Sharma ji is pouring chai, a dying auto is smoking near the hospital turn, and somewhere past all of it sits your college gate with a guard who will not let you in late.
+You step out of your building into a bright, noisy morning that feels way too big for one small student. The auto stand is just up the road. Raju wants a fare you cannot afford. Rohan is already late too. The railway crossing has its own plans — with boom gates slamming down as a morning local rolls through and a queue piling up right before the barricade — Sharma ji is pouring chai, a dying auto is smoking near the hospital turn, and somewhere past all of it sits your college gate with a guard who will not let you in late.
 
 Every choice costs something: a few minutes, some cash, a bit of energy, or a few percent of that dying battery. Take the bus and save money, or pay for the auto and save time. Stop for chai, or push on. Help Kaka find his way, or hurry past. Listen to Sharma ji and learn about the narrow gali behind the corner shop — the shortcut that can save your morning, if you can find it in time.
 
@@ -39,7 +39,7 @@ Reach the gate before 9:30 and you get an exam entry slip that tells the whole s
 ## What is inside
 
 - **A hand-built 2.5D world.** Seven stops on one winding S-curve road: Home, Auto Stand, Rail Crossing, Chai Tapri, Hospital Turn, Final Turn and College Gate. Every building, character, vehicle, animal and tree is inline SVG. There are no image files, no sprite sheets and no game engine.
-- **Choices that add up.** Transport options, haggling with Raju, events like the baraat jam or sudden rain, chai, helping Kaka, and the final call between the main road and Sharma ji's shortcut. Time, money, energy and battery all move with you.
+- **Choices that add up.** Transport options, haggling with Raju, events like the railway crossing jam or sudden rain, chai, helping Kaka, and the final call between the main road and Sharma ji's shortcut. Time, money, energy and battery all move with you.
 - **A living street.** An auto and pedestrians share the road and react when you stand in their way. Cows rest near the hospital turn, the chai kettle steams, the train runs on a fixed timetable with closing boom gates, and the sky warms up as 9:30 gets closer.
 - **A phone and a story.** Your phone holds contacts, battery and clues. The dialogue bar carries each character's mood, and an optional AI layer writes the small report on your exam slip. With no API key, a written fallback keeps the whole game playable offline.
 - **A route map and a torn-ticket HUD.** A compact minimap tracks your route and marks the shortcut once you learn about it. Clock, cash, energy, battery and your current objective sit on clean white ticket strips.
