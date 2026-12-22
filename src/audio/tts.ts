@@ -126,100 +126,16 @@ export function findPreRenderedClip(
       return `/audio/voices/${entry.clip}.mp3`;
     }
   }
-  // If no exact/pattern match (e.g. live Groq AI reply or ending recap), use the matching
-  // neural Indian male fallback clip so Hindi/Hinglish never gets mangled by US speechSynthesis.
-  if (npcId && (!hasIndianMaleBrowserVoice() || options?.clipHint?.startsWith('ending_'))) {
+  // Always map unscripted/Groq lines and ending recaps to the character's neural Indian
+  // MALE MP3 clip so browsers (e.g. Chrome's female "Google हिन्दी") never mix in a female voice.
+  if (npcId) {
     const fallback = resolveNpcFallbackClip(npcId, options?.mood, options?.clipHint);
     if (fallback) return `/audio/voices/${fallback}.mp3`;
   }
   return null;
 }
 
-let cachedVoices: SpeechSynthesisVoice[] = [];
-let voicesReady = false;
 let activeAudio: HTMLAudioElement | null = null;
-
-function getSynth(): SpeechSynthesis | null {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    return null;
-  }
-  return window.speechSynthesis;
-}
-
-function refreshVoices(): void {
-  const synth = getSynth();
-  if (!synth) return;
-  try {
-    cachedVoices = synth.getVoices();
-    voicesReady = cachedVoices.length > 0;
-  } catch {
-    cachedVoices = [];
-  }
-}
-
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-  refreshVoices();
-  try {
-    window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
-  } catch {
-    window.speechSynthesis.onvoiceschanged = refreshVoices;
-  }
-}
-
-// Strictly Indian English / Hindi MALE voices first; penalize female voices heavily.
-const INDIAN_MALE_HINT = /prabhat|ravi|madhur|rishi|hemant/i;
-const MALE_HINT = /male|prabhat|ravi|madhur|rishi|hemant|david|mark|george|daniel|guy|ryan|andrew|brian/i;
-const FEMALE_HINT = /female|zira|heera|neerja|swara|kalpana|priya|aditi|samantha|veena|lekha|aria|sonia|jenny|cortana|hazel|susan/i;
-
-function scoreMaleIndianVoice(v: SpeechSynthesisVoice): number {
-  const lang = v.lang.toLowerCase();
-  const name = v.name;
-  let s = 0;
-
-  if (lang === 'en-in') s += 120;
-  else if (lang.startsWith('hi')) s += 105;
-  else if (lang.includes('-in')) s += 90;
-  else if (lang.startsWith('en-gb')) s += 24;
-  else if (lang.startsWith('en-us')) s += 12;
-  else if (lang.startsWith('en')) s += 8;
-
-  if (/natural|neural|online|google/i.test(name)) s += 20;
-  if (INDIAN_MALE_HINT.test(name)) s += 45;
-  if (MALE_HINT.test(name)) s += 30;
-  if (FEMALE_HINT.test(name)) s -= 150;
-
-  return s;
-}
-
-export function hasIndianMaleBrowserVoice(): boolean {
-  if (typeof window === 'undefined') return false;
-  if (!voicesReady) refreshVoices();
-  return cachedVoices.some((v) => {
-    const lang = v.lang.toLowerCase();
-    return (lang === 'en-in' || lang.startsWith('hi') || lang.includes('-in')) && !FEMALE_HINT.test(v.name);
-  });
-}
-
-function pickMaleIndianVoice(npcId: NpcId): SpeechSynthesisVoice | null {
-  if (!voicesReady) refreshVoices();
-  if (cachedVoices.length === 0) return null;
-
-  const ranked = [...cachedVoices].sort((a, b) => scoreMaleIndianVoice(b) - scoreMaleIndianVoice(a));
-  const bestScore = ranked[0] ? scoreMaleIndianVoice(ranked[0]) : -999;
-  const goodPool = ranked.filter((v) => scoreMaleIndianVoice(v) >= bestScore - 18 && !FEMALE_HINT.test(v.name));
-  if (goodPool.length === 0) return ranked[0] ?? null;
-
-  const offsetMap: Record<NpcId, number> = {
-    raju: 0,
-    rohan: 1,
-    sharma: 2,
-    kaka: 3,
-    yadav: 4,
-    saathi: 0,
-    narrator: 1,
-  };
-  return goodPool[offsetMap[npcId] % goodPool.length] ?? goodPool[0] ?? null;
-}
 
 export function stopSpeaking(): void {
   if (activeAudio) {
@@ -231,13 +147,6 @@ export function stopSpeaking(): void {
     }
     activeAudio = null;
   }
-  const synth = getSynth();
-  if (!synth) return;
-  try {
-    synth.cancel();
-  } catch {
-    // Ignore synth cancel errors
-  }
 }
 
 export function isPlaceholderLine(text: string): boolean {
@@ -245,42 +154,9 @@ export function isPlaceholderLine(text: string): boolean {
   return trimmed.length === 0 || PLACEHOLDER_LINES.has(trimmed);
 }
 
-function speakWithBrowserSynth(npcId: NpcId, text: string): void {
-  const synth = getSynth();
-  if (!synth) return;
-  const cleaned = text
-    .replace(/₹\s*(\d+)/g, '$1 rupees')
-    .replace(/[←→·•]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (isPlaceholderLine(cleaned)) return;
-
-  try {
-    synth.cancel();
-    const utter = new SpeechSynthesisUtterance(cleaned);
-    const profile = VOICE_PROFILES[npcId];
-    const voice = pickMaleIndianVoice(npcId);
-    if (voice) {
-      utter.voice = voice;
-      utter.lang = voice.lang;
-    } else {
-      utter.lang = 'en-IN';
-    }
-    utter.rate = profile.rate;
-    utter.pitch = profile.pitch;
-    utter.volume = profile.volume;
-    synth.speak(utter);
-  } catch {
-    // Ignore browser speech errors (autoplay block, unavailable engine)
-  }
-}
-
 /**
- * Speak a character line:
- *  1. Plays exact/pattern-matched pre-rendered neural Indian MALE MP3 clip.
- *  2. For dynamic AI lines, uses browser speechSynthesis ONLY if a real Indian male voice
- *     is installed; otherwise plays that character's matching neural Indian MALE MP3 clip
- *     so US David never mangles Hindi/Hinglish.
+ * Speak a character line strictly using pre-rendered neural Indian MALE MP3 clips
+ * (hi-IN-MadhurNeural / en-IN-PrabhatNeural) for 100% consistent all-male Indian voices.
  */
 export function speakNpcLine(
   npcId: NpcId,
@@ -294,28 +170,20 @@ export function speakNpcLine(
   stopSpeaking();
 
   const clipUrl = findPreRenderedClip(text, npcId, options);
-  if (clipUrl) {
-    try {
-      const audio = new Audio(clipUrl);
-      audio.volume = VOICE_PROFILES[npcId].volume;
-      activeAudio = audio;
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
-          if (activeAudio === audio) activeAudio = null;
-          if (hasIndianMaleBrowserVoice()) {
-            speakWithBrowserSynth(npcId, text);
-          }
-        });
-      }
-      return;
-    } catch {
-      // Fall through to browser synthesis only if Indian male voice exists
-    }
-  }
+  if (!clipUrl) return;
 
-  if (hasIndianMaleBrowserVoice()) {
-    speakWithBrowserSynth(npcId, text);
+  try {
+    const audio = new Audio(clipUrl);
+    audio.volume = VOICE_PROFILES[npcId].volume;
+    activeAudio = audio;
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        if (activeAudio === audio) activeAudio = null;
+      });
+    }
+  } catch {
+    // Ignore audio playback errors
   }
 }
 
