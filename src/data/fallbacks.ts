@@ -153,7 +153,7 @@ export function getReportFallback(state: GameState, endingId: EndingId): ReportR
 
   return {
     headline: info.title,
-    story: `${info.subtitle} ${choiceSummary}`,
+    story: choiceSummary,
     tip: endingId === 'gate_band'
       ? 'Tip: Agli baar alarm pe utho ya kisi ki madad karke luck bachao.'
       : 'Tip: Polite bargaining aur Sharma ji ka shortcut har din bacha sakte hain.',

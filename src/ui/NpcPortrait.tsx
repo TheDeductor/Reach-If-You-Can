@@ -85,7 +85,7 @@ export function NpcPortrait({ npcId, mood = 'neutral', size = 'md' }: NpcPortrai
         {/* Saathi phone bot */}
         {npcId === 'saathi' ? (
           <>
-            <rect x="16" y="12" width="32" height="40" rx="6" fill="#FFF4DC" stroke={ink} strokeWidth="2.5" />
+            <rect x="16" y="12" width="32" height="40" rx="6" fill="#FFFFFF" stroke={ink} strokeWidth="2.5" />
             <rect x="20" y="18" width="24" height="26" rx="3" fill="#DBEAFE" stroke={ink} strokeWidth="1.5" />
             <circle cx="27" cy="29" r="2.5" fill={ink} />
             <circle cx="37" cy="29" r="2.5" fill={ink} />
@@ -95,7 +95,7 @@ export function NpcPortrait({ npcId, mood = 'neutral', size = 'md' }: NpcPortrai
         ) : npcId === 'narrator' ? (
           <>
             {/* Morning sun & skyline */}
-            <circle cx="32" cy="26" r="11" fill="#FFF4DC" stroke={ink} strokeWidth="2.2" />
+            <circle cx="32" cy="26" r="11" fill="#FFFFFF" stroke={ink} strokeWidth="2.2" />
             <path d="M10 46 L18 46 L18 35 L26 35 L26 46 L32 46 L32 30 L42 30 L42 46 L54 46 L54 64 L10 64 Z" fill={ink} />
             <rect x="35" y="34" width="4" height="4" fill="#F4B400" />
             <rect x="20" y="39" width="3" height="3" fill="#F4B400" />

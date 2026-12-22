@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --color-cream: #FFF4DC;
+  /* Shared paper token: shifted from cream to off-white for the white UI pass. */
+  --color-cream: #F6F7F8;
   --color-auto-yellow: #F4B400;
   --color-auto-green: #1F7A4D;
   --color-brick: #B5472F;
@@ -26,11 +27,24 @@
   }
 }
 
+/* Classic ?classic=1 keeps the original warm cream look as the fallback. */
+.classic-ui {
+  --color-cream: #FFF4DC;
+}
+
+.classic-ui .bus-ticket {
+  background: linear-gradient(135deg, #fffdf7 0%, #fff4dc 100%);
+}
+
+.classic-ui .bus-ticket:hover:not(:disabled) {
+  background: linear-gradient(135deg, #fff9e6 0%, #fde69e 100%);
+}
+
 /* Torn bus-ticket choice cards */
 .bus-ticket {
   position: relative;
   border: 2px solid #222831;
-  background: linear-gradient(135deg, #fffdf7 0%, #fff4dc 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #f6f7f8 100%);
   box-shadow: 3px 3px 0 #222831;
   transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
 }
@@ -38,7 +52,7 @@
 .bus-ticket:hover:not(:disabled) {
   transform: translate(-1px, -1px);
   box-shadow: 4px 4px 0 #222831;
-  background: linear-gradient(135deg, #fff9e6 0%, #fde69e 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #fff3cc 100%);
 }
 
 .bus-ticket::before,

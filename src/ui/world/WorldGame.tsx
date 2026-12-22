@@ -43,8 +43,8 @@ import {
 
 const PLAYER_RADIUS = 0.42;
 const WALK_SCREEN_PX_PER_SEC = 215; // ~2 min continuous walk across full ~68-unit S-curve
-const AUTO_WALK_ISO_PER_SEC = 10.5;
-const TRAVEL_DURATION_MS = 1500;
+const AUTO_WALK_ISO_PER_SEC = 26; // "Go there" auto-walk: ~0.8-1.2 s, Space skips
+const TRAVEL_DURATION_MS = 1200; // fast display-only ride animation, Space skips
 
 function isTypingTarget(el: Element | null): boolean {
   if (!el) return false;
@@ -208,25 +208,25 @@ export function WorldGame() {
       opacity: number;
     }> = [
       // Greens / parks outside the corridor
-      { x: -14, y: 4, rx: 210, ry: 104, fill: '#C7D6A0', opacity: 0.6 },
-      { x: 6, y: -14, rx: 230, ry: 112, fill: '#CBD9A4', opacity: 0.55 },
-      { x: 20, y: -9, rx: 150, ry: 74, fill: '#BFD09A', opacity: 0.5 },
-      { x: -8, y: 18, rx: 170, ry: 84, fill: '#CCD9A6', opacity: 0.5 },
-      { x: 4, y: 26, rx: 150, ry: 72, fill: '#C7D6A0', opacity: 0.45 },
-      { x: 10, y: 21, rx: 90, ry: 44, fill: '#B8CB90', opacity: 0.45 },
-      { x: 34, y: 24, rx: 160, ry: 78, fill: '#CBD9A4', opacity: 0.45 },
-      { x: 38, y: 22, rx: 84, ry: 40, fill: '#BCCE94', opacity: 0.4 },
-      { x: 12, y: 44, rx: 180, ry: 88, fill: '#C7D6A0', opacity: 0.5 },
-      { x: 44, y: 60, rx: 220, ry: 108, fill: '#CBD9A4', opacity: 0.55 },
-      { x: 62, y: 44, rx: 200, ry: 98, fill: '#C7D6A0', opacity: 0.55 },
-      { x: 64, y: 60, rx: 150, ry: 74, fill: '#BCCE94', opacity: 0.45 },
-      { x: 36, y: 64, rx: 150, ry: 72, fill: '#CCD9A6', opacity: 0.45 },
-      // Warm dust / dry earth patches for tone variation
-      { x: 16, y: 2, rx: 190, ry: 92, fill: '#E3CF9F', opacity: 0.55 },
-      { x: -2, y: 30, rx: 170, ry: 82, fill: '#E3CF9F', opacity: 0.5 },
-      { x: 30, y: 46, rx: 200, ry: 96, fill: '#E1CC99', opacity: 0.55 },
-      { x: 56, y: 34, rx: 170, ry: 82, fill: '#E3CF9F', opacity: 0.5 },
-      { x: 70, y: 52, rx: 160, ry: 78, fill: '#E1CC99', opacity: 0.45 },
+      { x: -14, y: 4, rx: 210, ry: 104, fill: '#D9E5D0', opacity: 0.6 },
+      { x: 6, y: -14, rx: 230, ry: 112, fill: '#DCE7D4', opacity: 0.55 },
+      { x: 20, y: -9, rx: 150, ry: 74, fill: '#D2DFC8', opacity: 0.5 },
+      { x: -8, y: 18, rx: 170, ry: 84, fill: '#DEE9D6', opacity: 0.5 },
+      { x: 4, y: 26, rx: 150, ry: 72, fill: '#D9E5D0', opacity: 0.45 },
+      { x: 10, y: 21, rx: 90, ry: 44, fill: '#CCD9C2', opacity: 0.45 },
+      { x: 34, y: 24, rx: 160, ry: 78, fill: '#DCE7D4', opacity: 0.45 },
+      { x: 38, y: 22, rx: 84, ry: 40, fill: '#CFDCC6', opacity: 0.4 },
+      { x: 12, y: 44, rx: 180, ry: 88, fill: '#D9E5D0', opacity: 0.5 },
+      { x: 44, y: 60, rx: 220, ry: 108, fill: '#DCE7D4', opacity: 0.55 },
+      { x: 62, y: 44, rx: 200, ry: 98, fill: '#D9E5D0', opacity: 0.55 },
+      { x: 64, y: 60, rx: 150, ry: 74, fill: '#CFDCC6', opacity: 0.45 },
+      { x: 36, y: 64, rx: 150, ry: 72, fill: '#DEE9D6', opacity: 0.45 },
+      // Cool pale-gray plaza / sidewalk patches
+      { x: 16, y: 2, rx: 190, ry: 92, fill: '#ECEFF1', opacity: 0.55 },
+      { x: -2, y: 30, rx: 170, ry: 82, fill: '#ECEFF1', opacity: 0.5 },
+      { x: 30, y: 46, rx: 200, ry: 96, fill: '#E8ECEF', opacity: 0.55 },
+      { x: 56, y: 34, rx: 170, ry: 82, fill: '#ECEFF1', opacity: 0.5 },
+      { x: 70, y: 52, rx: 160, ry: 78, fill: '#E8ECEF', opacity: 0.45 },
     ];
     return patches.map((p, idx) => {
       const sp = isoToScreen(p.x, p.y);
@@ -312,6 +312,17 @@ export function WorldGame() {
         if (key === ' ') {
           finishTravelNow();
         }
+        e.preventDefault();
+        return;
+      }
+
+      // Skip "Go there" auto-walk on Space too
+      if (autoWalkRef.current && key === ' ') {
+        const auto = autoWalkRef.current;
+        autoWalkRef.current = null;
+        playerPosRef.current = auto.path[auto.path.length - 1] ?? playerPosRef.current;
+        setIsAutoWalking(false);
+        setPopupOpen(true);
         e.preventDefault();
         return;
       }
@@ -578,7 +589,7 @@ export function WorldGame() {
   return (
     <div
       ref={viewportRef}
-      className="relative h-screen w-screen overflow-hidden select-none bg-[#DCEBF2]"
+      className="relative h-screen w-screen overflow-hidden select-none bg-[#F6F7F8]"
     >
       {/* Full-screen 2.5D Isometric SVG World */}
       <svg className="absolute inset-0 h-full w-full" aria-label="Walkable 2.5D Indian street">
@@ -588,17 +599,17 @@ export function WorldGame() {
             <stop offset="100%" stopColor={sky.bottom} />
           </linearGradient>
           <pattern id="groundDots" width="72" height="36" patternUnits="userSpaceOnUse">
-            <circle cx="10" cy="8" r="1.7" fill="#8C7A56" opacity="0.22" />
-            <circle cx="42" cy="24" r="1.4" fill="#8C7A56" opacity="0.16" />
-            <circle cx="60" cy="10" r="1.2" fill="#FFFDF7" opacity="0.4" />
-            <circle cx="26" cy="30" r="1.1" fill="#FFFDF7" opacity="0.32" />
+            <circle cx="10" cy="8" r="1.7" fill="#C9D2DA" opacity="0.55" />
+            <circle cx="42" cy="24" r="1.4" fill="#C9D2DA" opacity="0.4" />
+            <circle cx="60" cy="10" r="1.2" fill="#FFFFFF" opacity="0.9" />
+            <circle cx="26" cy="30" r="1.1" fill="#FFFFFF" opacity="0.8" />
           </pattern>
         </defs>
         <rect width="100%" height="100%" fill="url(#skyGrad)" />
 
         <g ref={cameraRef}>
           {/* Ground plane: oversized and textured so its edge is never visible */}
-          <polygon points={groundPoly} fill="#EAD9AE" />
+          <polygon points={groundPoly} fill="#F6F7F8" />
           <polygon points={groundPoly} fill="url(#groundDots)" />
           {groundPatches.map((p) => (
             <ellipse
@@ -617,39 +628,55 @@ export function WorldGame() {
               transform={`translate(${t.x.toFixed(1)}, ${t.y.toFixed(1)}) scale(${t.s})`}
               d="M 0 0 L -4 -9 M 0 0 L 0 -11 M 0 0 L 4 -8"
               fill="none"
-              stroke="#6F8A4E"
+              stroke="#1F7A4D"
               strokeWidth="2"
               strokeLinecap="round"
               opacity="0.55"
             />
           ))}
 
-          {/* Winding S-curve road */}
+          {/* Winding S-curve road: cool kerb, white sidewalk, dark slate road, white dashes */}
           <path
             d={mainRoadD}
             fill="none"
             stroke="#222831"
-            strokeWidth="128"
+            strokeWidth="130"
             strokeLinecap="round"
             strokeLinejoin="round"
-            opacity="0.16"
+            opacity="0.08"
+          />
+          <path
+            d={mainRoadD}
+            fill="none"
+            stroke="#C9D2DA"
+            strokeWidth="124"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d={mainRoadD}
+            fill="none"
+            stroke="#ECEFF1"
+            strokeWidth="120"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
           <path
             d={mainRoadD}
             fill="none"
             stroke="#3B424D"
-            strokeWidth="112"
+            strokeWidth="104"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           <path
             d={mainRoadD}
             fill="none"
-            stroke="#FFF4DC"
+            stroke="#FFFFFF"
             strokeWidth="4"
             strokeDasharray="16 18"
             strokeLinecap="round"
-            opacity="0.72"
+            opacity="0.85"
           />
 
           {/* Railway track across Crossing (3. Rail Crossing) */}
@@ -677,7 +704,7 @@ export function WorldGame() {
           <path
             d={shortcutD}
             fill="none"
-            stroke={knowsShortcut ? (rained ? '#B5472F' : '#1F7A4D') : '#6B7280'}
+            stroke={knowsShortcut ? (rained ? '#B5472F' : '#1F7A4D') : '#B4BEC8'}
             strokeWidth={knowsShortcut ? '44' : '32'}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -687,7 +714,7 @@ export function WorldGame() {
             <path
               d={shortcutD}
               fill="none"
-              stroke="#FFF4DC"
+              stroke="#FFFFFF"
               strokeWidth="3"
               strokeDasharray="8 8"
             />
@@ -796,7 +823,7 @@ export function WorldGame() {
                 <PlayerSprite />
               </g>
               <rect x="-18" y="-66" width="36" height="13" rx="4" fill="#222831" opacity="0.92" />
-              <text y="-56" textAnchor="middle" fontSize="8" fontWeight="800" fill="#FFF4DC">
+              <text y="-56" textAnchor="middle" fontSize="8" fontWeight="800" fill="#FFFFFF">
                 YOU
               </text>
             </g>
@@ -862,14 +889,20 @@ export function WorldGame() {
               {activeLandmark.label} — {activeLandmark.promptText}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleGoThere}
-            disabled={actionLock || travelVehicle !== null}
-            className="shrink-0 rounded-lg border-2 border-ink bg-auto-green px-2.5 py-1 text-[11px] font-bold text-cream cursor-pointer disabled:opacity-50"
-          >
-            {travelVehicle ? 'En route' : isAutoWalking ? 'Walking...' : 'Go there'}
-          </button>
+          {nearObjective && !travelVehicle && !isAutoWalking ? (
+            <span className="shrink-0 rounded-lg border-2 border-ink bg-white px-2 py-1 text-[10px] font-extrabold text-auto-green">
+              Here
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={handleGoThere}
+              disabled={actionLock || travelVehicle !== null || isAutoWalking}
+              className="shrink-0 rounded-lg border-2 border-ink bg-auto-green px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer disabled:opacity-50"
+            >
+              {travelVehicle ? 'En route' : isAutoWalking ? 'Walking...' : 'Go there'}
+            </button>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -906,7 +939,7 @@ export function WorldGame() {
 
       {/* Travel banner (Space to skip) */}
       {travelVehicle && (
-        <div className="absolute left-1/2 bottom-[102px] -translate-x-1/2 z-20 rounded-xl border-2 border-ink bg-ink text-cream px-4 py-2 text-xs font-extrabold shadow-[4px_4px_0_#F4B400]">
+        <div className="absolute left-1/2 bottom-[102px] -translate-x-1/2 z-20 rounded-xl border-2 border-ink bg-ink text-white px-4 py-2 text-xs font-extrabold shadow-[4px_4px_0_#F4B400]">
           Travelling by {travelVehicle.toUpperCase()} · Press <span className="text-auto-yellow">Space</span> to skip
         </div>
       )}
@@ -935,7 +968,7 @@ export function WorldGame() {
           type="button"
           onClick={() => setPhoneOpen(true)}
           className={`shrink-0 h-[78px] w-[78px] rounded-2xl border-2 border-ink shadow-[3px_3px_0_#222831] flex flex-col items-center justify-center cursor-pointer transition hover:-translate-y-0.5 ${
-            state.battery === 0 ? 'bg-ink/75 text-cream' : 'bg-ink text-cream hover:bg-auto-green'
+            state.battery === 0 ? 'bg-ink/75 text-white' : 'bg-ink text-white hover:bg-auto-green'
           }`}
         >
           <span className="text-[10px] font-bold uppercase tracking-wider">Phone</span>
@@ -961,7 +994,7 @@ export function WorldGame() {
             <button
               type="button"
               onClick={() => setPopupOpen(false)}
-              className="absolute right-3 top-3 rounded-lg border border-ink/40 bg-cream px-2 py-0.5 text-xs font-extrabold cursor-pointer"
+              className="absolute right-3 top-3 rounded-lg border border-ink/40 bg-[#F6F7F8] px-2 py-0.5 text-xs font-extrabold cursor-pointer"
               title="Close (Escape)"
             >
               Esc ✕

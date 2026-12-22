@@ -19,7 +19,7 @@ export function Ending() {
 
   return (
     <main className="min-h-screen bg-cream text-ink flex items-center justify-center p-5">
-      <article className="slip-paper w-full max-w-4xl rounded-xl border-2 border-ink bg-[#FFFDF7] shadow-[8px_8px_0_#222831] overflow-hidden">
+      <article className="slip-paper w-full max-w-4xl rounded-xl border-2 border-ink bg-white shadow-[8px_8px_0_#222831] overflow-hidden">
         {/* Top perforated exam slip header bar */}
         <div className="bg-ink text-cream px-6 py-2.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-widest border-b-2 border-dashed border-auto-yellow">
           <span>Reach If You Can · Exam Entry Slip</span>

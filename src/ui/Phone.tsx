@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { ROHAN_CALL_BATTERY_COST, SAATHI_BATTERY_COST } from '../game/engine';
 import { formatTime } from '../game/state';
 import { useGameStore } from '../store/gameStore';
@@ -13,6 +14,27 @@ export function Phone() {
   const saathiBusy = useGameStore((s) => s.saathiBusy);
   const useItem = useGameStore((s) => s.useItem);
   const actionLock = useGameStore((s) => s.actionLock);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+
+  // Modal accessibility: Escape closes, focus moves into the dialog, and
+  // focus returns to the control that opened it.
+  useEffect(() => {
+    if (!phoneOpen) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setPhoneOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    const focusTimer = window.setTimeout(() => closeRef.current?.focus(), 0);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.clearTimeout(focusTimer);
+      if (previous && previous.isConnected) previous.focus();
+    };
+  }, [phoneOpen, setPhoneOpen]);
 
   if (!phoneOpen) return null;
 
@@ -27,13 +49,16 @@ export function Phone() {
       onClick={() => setPhoneOpen(false)}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="phone-title"
         className="w-full max-w-sm rounded-3xl border-4 border-ink bg-white p-5 shadow-[8px_8px_0_#222831]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-ink/15 pb-3">
           <div>
             <p className="text-xs font-bold text-ink/60">{formatTime(state.minutes)}</p>
-            <h2 className="text-xl font-extrabold">Your Phone</h2>
+            <h2 id="phone-title" className="text-xl font-extrabold">Your Phone</h2>
           </div>
           <div className="text-right">
             <p className={`text-sm font-bold ${state.battery <= 10 ? 'text-brick' : 'text-auto-green'}`}>
@@ -119,9 +144,10 @@ export function Phone() {
         )}
 
         <button
+          ref={closeRef}
           type="button"
           onClick={() => setPhoneOpen(false)}
-          className="w-full rounded-lg border-2 border-ink bg-ink px-4 py-2 text-sm font-bold text-cream cursor-pointer"
+          className="w-full rounded-lg border-2 border-ink bg-ink px-4 py-2 text-sm font-bold text-white cursor-pointer"
         >
           Close Phone
         </button>
