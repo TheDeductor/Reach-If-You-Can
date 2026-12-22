@@ -34,7 +34,14 @@ import {
   roadProgressAlongMain,
 } from './layout';
 import type { FlavorDistrictSpec } from './layout';
-import { ChaiSteam, CrossingQueueWarning, RainPuddles, getSkyColors } from './LifeLayer';
+import {
+  ChaiSteam,
+  CrossingQueueWarning,
+  EventGroundProps,
+  RailFootbridge,
+  RainPuddles,
+  getSkyColors,
+} from './LifeLayer';
 import {
   BRICK,
   BRICK_LIGHT,
@@ -388,6 +395,9 @@ export function WorldGame() {
   );
   const showActiveRain = rained && !waitedOutRain;
   const crossingJam = state.eventId === 'crossing_jam';
+  const tookFootbridge = state.log.some((l) => l.text.toLowerCase().includes('footbridge'));
+  const showEventGroundProps = state.phase === 'event' && state.eventId !== null;
+  const showRailFootbridge = state.eventId === 'rail_crossing';
   const gateStatus = state.phase === 'gate' ? getGateStatus(state) : null;
   const gateVisualState: 'closed' | 'open' | 'locked' =
     gateStatus === 'on_time' || gateStatus === 'kaka_saves'
@@ -1340,6 +1350,9 @@ export function WorldGame() {
 
             {activeBlocker && <PhaseBlocker blocker={activeBlocker} />}
 
+            {/* Dynamic SVG prop for the active complication at the event stop */}
+            {showEventGroundProps && state.eventId && <EventGroundProps eventId={state.eventId} />}
+
             {/* Ambient traffic with honk/abuse bubbles (updated via rAF) */}
             <g ref={ambientAutoRef} data-depth="10">
               <VehicleSprite kind="shared" />
@@ -1414,7 +1427,8 @@ export function WorldGame() {
             ))}
           </g>
 
-          {/* Life overlays (chai steam, railway crossing warning) */}
+          {/* Life overlays (chai steam, overhead footbridge, railway crossing warning) */}
+          {showRailFootbridge && <RailFootbridge used={tookFootbridge} />}
           <ChaiSteam />
           {crossingJam && <CrossingQueueWarning />}
         </g>

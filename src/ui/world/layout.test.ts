@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CROSSING_JAM_QUEUE } from './LifeLayer';
 import {
   COLLIDERS,
   LANDMARKS,
@@ -70,6 +71,9 @@ describe('2.5D world geometric integrity', () => {
     const blocker = PHASE_BLOCKERS.find((b) => b.spotId === 'crossing')!;
     expect(roadProgressAlongMain(crossing.x, crossing.y)).toBeLessThan(5.3);
     expect(blocker.maxRoadIndex).toBeLessThan(5.3);
+    for (const q of CROSSING_JAM_QUEUE) {
+      expect(roadProgressAlongMain(q.x, q.y), `jam queue ${q.id}`).toBeLessThan(5.3);
+    }
   });
 
   it('gates the shortcut gali behind asked_sharma', () => {
