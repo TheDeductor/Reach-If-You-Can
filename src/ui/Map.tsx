@@ -40,7 +40,7 @@ function getVehicleBadge(transport: TransportId | null): string {
   }
 }
 
-export function Map() {
+export function Map({ compact = false }: { compact?: boolean }) {
   const state = useGameStore((s) => s.state);
   const activeNode = getActiveNode(state.phase);
   const activeIdx = NODES.findIndex((n) => n.id === activeNode.id);
@@ -55,10 +55,18 @@ export function Map() {
         : '#F4B400';
 
   return (
-    <aside className="rounded-xl border-2 border-ink bg-white/95 p-3 shadow-[3px_3px_0_#222831] flex flex-col justify-between h-full overflow-hidden">
-      <div className="flex items-center justify-between mb-1.5">
-        <h2 className="text-sm font-extrabold uppercase tracking-wider text-ink">City Map</h2>
-        <span className="rounded border border-ink/40 bg-cream px-1.5 py-0.5 text-[10px] font-bold text-brick">
+    <aside
+      className={
+        compact
+          ? 'rounded-xl border-2 border-ink bg-white/95 p-2 shadow-[3px_3px_0_#222831] flex flex-col w-[172px] h-[220px] overflow-hidden'
+          : 'rounded-xl border-2 border-ink bg-white/95 p-3 shadow-[3px_3px_0_#222831] flex flex-col justify-between h-full overflow-hidden'
+      }
+    >
+      <div className={`flex items-center justify-between ${compact ? 'mb-1' : 'mb-1.5'}`}>
+        <h2 className={`${compact ? 'text-[11px]' : 'text-sm'} font-extrabold uppercase tracking-wider text-ink`}>
+          {compact ? 'Map' : 'City Map'}
+        </h2>
+        <span className="rounded border border-ink/40 bg-cream px-1.5 py-0.5 text-[9.5px] font-bold text-brick">
           {getVehicleBadge(state.transport)}
         </span>
       </div>
@@ -204,12 +212,14 @@ export function Map() {
         )}
       </div>
 
-      <div className="mt-1.5 flex items-center justify-between text-[10px] font-semibold text-ink/70">
-        <span>
-          {knowsShortcut ? (rained ? 'Shortcut: Muddy 8m' : 'Shortcut: Open 5m') : 'Shortcut: Locked'}
-        </span>
-        {rained && <span className="text-brick font-bold">Rainy</span>}
-      </div>
+      {!compact && (
+        <div className="mt-1.5 flex items-center justify-between text-[10px] font-semibold text-ink/70">
+          <span>
+            {knowsShortcut ? (rained ? 'Shortcut: Muddy 8m' : 'Shortcut: Open 5m') : 'Shortcut: Locked'}
+          </span>
+          {rained && <span className="text-brick font-bold">Rainy</span>}
+        </div>
+      )}
     </aside>
   );
 }

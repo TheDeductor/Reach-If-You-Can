@@ -176,7 +176,7 @@ function BargainPanel() {
   );
 }
 
-function CenterScene() {
+export function CenterScene() {
   const state = useGameStore((s) => s.state);
   const chooseTransport = useGameStore((s) => s.chooseTransport);
   const chooseEventOption = useGameStore((s) => s.chooseEventOption);
