@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #FFF4DC;
+  --color-auto-yellow: #F4B400;
+  --color-auto-green: #1F7A4D;
+  --color-brick: #B5472F;
+  --color-ink: #222831;
+  --font-display: "Baloo 2", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+}
