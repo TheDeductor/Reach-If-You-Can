@@ -19,7 +19,6 @@
 </p>
 
 <p align="center">
-  <sub>Click the preview above to watch the full 84-second narrated gameplay demo with Indian voiceovers &amp; SFX.</sub>
 </p>
 
 ---
