@@ -206,27 +206,18 @@ export function CenterScene() {
           <span className="text-[10px] font-mono text-ink/55">ROUTE 08:10 → 09:30</span>
         </header>
         <div className="space-y-2.5 px-1">
-          {transports.map((t, idx) => {
-            const ownLocked = t.id === 'own' && state.money < 90;
-            return (
-              <TicketButton
-                key={t.id}
-                serial={`TICKET 0${idx + 1} · ${t.id.toUpperCase()}`}
-                title={t.label}
-                subtitle={
-                  ownLocked
-                    ? `Need at least ₹90 to start a bargain (you have ₹${state.money})`
-                    : t.disabled
-                      ? (t.reason ?? 'Unavailable')
-                      : t.notes
-                }
-                stubTop={t.id === 'own' ? 'BARGAIN' : t.costLabel}
-                stubBottom={`${t.minutes}m · ${t.energyDelta}E`}
-                disabled={t.disabled || ownLocked || actionLock || aiBusy}
-                onClick={() => void chooseTransport(t.id)}
-              />
-            );
-          })}
+          {transports.map((t, idx) => (
+            <TicketButton
+              key={t.id}
+              serial={`TICKET 0${idx + 1} · ${t.id.toUpperCase()}`}
+              title={t.label}
+              subtitle={t.disabled ? (t.reason ?? 'Unavailable') : t.notes}
+              stubTop={t.id === 'own' ? 'BARGAIN' : t.costLabel}
+              stubBottom={`${t.minutes}m · ${t.energyDelta}E`}
+              disabled={t.disabled || actionLock || aiBusy}
+              onClick={() => void chooseTransport(t.id)}
+            />
+          ))}
         </div>
       </div>
     );

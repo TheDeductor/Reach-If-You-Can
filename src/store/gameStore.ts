@@ -60,7 +60,7 @@ function getInitialDialogue(state: GameState): DialogueState {
       npcId: 'raju',
       line: getRajuIntroLine(),
       mood: state.bargain.turn >= 2 ? 'annoyed' : 'neutral',
-      offline: true,
+      offline: false,
     };
   }
   if (state.phase === 'chai') {
@@ -68,7 +68,7 @@ function getInitialDialogue(state: GameState): DialogueState {
       npcId: 'sharma',
       line: getChaiFallback('intro', state.eventId === 'sudden_rain'),
       mood: 'happy',
-      offline: true,
+      offline: false,
     };
   }
   if (state.phase === 'kaka') {
@@ -76,7 +76,7 @@ function getInitialDialogue(state: GameState): DialogueState {
       npcId: 'kaka',
       line: getKakaFallback('intro'),
       mood: 'worried',
-      offline: true,
+      offline: false,
     };
   }
   if (state.phase === 'gate') {
@@ -85,7 +85,7 @@ function getInitialDialogue(state: GameState): DialogueState {
       npcId: 'yadav',
       line: getYadavFallback(status),
       mood: status === 'on_time' || status === 'kaka_saves' ? 'happy' : 'strict',
-      offline: true,
+      offline: false,
     };
   }
   if (state.phase === 'transport') {
@@ -93,7 +93,7 @@ function getInitialDialogue(state: GameState): DialogueState {
       npcId: 'narrator',
       line: `${formatTime(state.minutes)}. Ghar se nikalne ka waqt — kaise jaoge college?`,
       mood: 'neutral',
-      offline: true,
+      offline: false,
     };
   }
   if (state.phase === 'lastLeg') {
@@ -104,14 +104,14 @@ function getInitialDialogue(state: GameState): DialogueState {
         ? `${formatTime(state.minutes)}. Sharma ji ki gali khuli hai — gate tak ka aakhri dash!`
         : `${formatTime(state.minutes)}. Gate band hone se pehle aakhri dash!`,
       mood: 'worried',
-      offline: true,
+      offline: false,
     };
   }
   return {
     npcId: 'narrator',
     line: '8:10 AM. Alarm snooze karna bhaari pad gaya. Choose wisely!',
     mood: 'worried',
-    offline: true,
+    offline: false,
   };
 }
 
@@ -268,15 +268,15 @@ export const useGameStore = create<GameStore>((set, get) => {
       initialState.phase === 'event' && initialState.eventId
         ? getEventFallbackNarration(initialState.eventId, initialState.memory)
         : null,
-    eventOffline: true,
+    eventOffline: initialState.phase === 'event' && initialState.eventId !== null,
     bargainHint: null,
     saathiAdvice: null,
-    saathiOffline: true,
+    saathiOffline: false,
     endingReport:
       initialState.phase === 'ending' && initialState.endingId
         ? getReportFallback(initialState, initialState.endingId)
         : null,
-    endingReportOffline: true,
+    endingReportOffline: initialState.phase === 'ending' && initialState.endingId !== null,
     lastDelta: null,
     deltaSeq: 0,
 
@@ -289,7 +289,7 @@ export const useGameStore = create<GameStore>((set, get) => {
           npcId: 'narrator',
           line: 'Ek cheez bag mein daal lo — baaki sab raste pe dekha jayega.',
           mood: 'neutral',
-          offline: true,
+          offline: false,
         });
       }),
 
@@ -304,15 +304,17 @@ export const useGameStore = create<GameStore>((set, get) => {
             npcId: 'narrator',
             line: 'Naya din, wahi rush! Ek cheez bag mein daalo.',
             mood: 'worried',
-            offline: true,
+            offline: false,
           },
           {
             phoneOpen: false,
             bargainHint: null,
             saathiAdvice: null,
+            saathiOffline: false,
             endingReport: null,
+            endingReportOffline: false,
             eventNarration: null,
-            eventOffline: true,
+            eventOffline: false,
           },
         );
       }),
@@ -325,7 +327,7 @@ export const useGameStore = create<GameStore>((set, get) => {
           npcId: 'narrator',
           line: '8:10 AM. Ghar se nikalne ka waqt — kaise jaoge college?',
           mood: 'neutral',
-          offline: true,
+          offline: false,
         });
       }),
 
@@ -338,7 +340,7 @@ export const useGameStore = create<GameStore>((set, get) => {
           prev.item === 'powerbank'
             ? 'Power bank laga diya! Phone battery +40%.'
             : 'Tiffin kha liya! Energy +25.';
-        commit(next, { npcId: 'narrator', line, mood: 'happy', offline: true });
+        commit(next, { npcId: 'narrator', line, mood: 'happy', offline: false });
       }),
 
     callRohan: () =>
@@ -350,7 +352,7 @@ export const useGameStore = create<GameStore>((set, get) => {
           npcId: 'rohan',
           line: getRohanCallFallback(),
           mood: 'happy',
-          offline: true,
+          offline: false,
         });
       }),
 
@@ -408,7 +410,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         if (next === prev) return;
         commit(
           next,
-          { npcId: 'raju', line: getRajuIntroLine(), mood: 'neutral', offline: true },
+          { npcId: 'raju', line: getRajuIntroLine(), mood: 'neutral', offline: false },
           { bargainHint: null },
         );
         return;
@@ -427,7 +429,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       });
 
       try {
-        const dir = await askDirectorForTransport(prev, transport);
+        const dir = await askDirectorForTransport(dryRun, transport);
         const next = applyChoice(prev, {
           type: 'CHOOSE_TRANSPORT',
           transport,
@@ -474,33 +476,43 @@ export const useGameStore = create<GameStore>((set, get) => {
       });
 
       try {
-        let dirResult: { eventId: EventId; narration: string; offline: boolean } | null = null;
-        if (evalRes.decision === 'accept') {
-          dirResult = await askDirectorForTransport(prev, 'own');
-        }
-
-        const next = applyChoice(prev, {
+        const dryNext = applyChoice(prev, {
           type: 'BARGAIN_OFFER',
           offer: validation.value,
           message,
-          nextEventId: dirResult?.eventId,
         });
-        if (next === prev) return;
+        if (dryNext === prev) return;
 
         // 2. AI voices the engine's fixed decision and classifies player tone
-        const res = await requestNpcReply(
-          {
-            npcId: 'raju',
-            persona: NPCS.raju.persona,
-            situation: `Auto bargaining. Player offered ₹${validation.value}.`,
-            decision: evalRes.decision,
-            price: evalRes.price,
-            turn: evalRes.bargain.turn,
-            memory: next.memory,
-            playerText: message,
-          },
-          fb,
-        );
+        //    (and when accepted, Director picks/narrates the complication in parallel using post-fare state)
+        const [dirResult, res] = await Promise.all([
+          evalRes.decision === 'accept'
+            ? askDirectorForTransport(dryNext, 'own')
+            : Promise.resolve(null),
+          requestNpcReply(
+            {
+              npcId: 'raju',
+              persona: NPCS.raju.persona,
+              situation: `Auto bargaining. Player offered ₹${validation.value}.`,
+              decision: evalRes.decision,
+              price: evalRes.price,
+              turn: evalRes.bargain.turn,
+              memory: dryNext.memory,
+              playerText: message,
+            },
+            fb,
+          ),
+        ]);
+
+        const next = dirResult
+          ? applyChoice(prev, {
+              type: 'BARGAIN_OFFER',
+              offer: validation.value,
+              message,
+              nextEventId: dirResult.eventId,
+            })
+          : dryNext;
+        if (next === prev) return;
 
         // 3. Tone applies to NEXT turn's floor and records polite_to_raju / rude_to_raju
         const withTone = applyChoice(next, {
@@ -515,13 +527,11 @@ export const useGameStore = create<GameStore>((set, get) => {
               ? 'happy'
               : 'neutral';
 
-        const extraEventLine = dirResult ? ` — ${dirResult.narration}` : '';
-
         commit(
           withTone,
           {
             npcId: 'raju',
-            line: `${res.data.reply}${extraEventLine}`,
+            line: res.data.reply,
             mood,
             tone: res.data.tone,
             offline: res.offline,
@@ -551,7 +561,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       });
 
       try {
-        const dir = await askDirectorForTransport(prev, 'own');
+        const dir = await askDirectorForTransport(dryRun, 'own');
         const next = applyChoice(prev, {
           type: 'BARGAIN_ACCEPT_FINAL',
           nextEventId: dir.eventId,
@@ -561,9 +571,9 @@ export const useGameStore = create<GameStore>((set, get) => {
           next,
           {
             npcId: 'raju',
-            line: `₹${finalPrice} done! Chalo fast. ${dir.narration}`,
+            line: `₹${finalPrice} done! Chalo fast.`,
             mood: 'neutral',
-            offline: dir.offline,
+            offline: false,
           },
           { eventNarration: dir.narration, eventOffline: dir.offline, bargainHint: null },
         );
@@ -579,7 +589,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         if (next === prev) return;
         commit(
           next,
-          { npcId: 'raju', line: getRajuWalkAwayLine(), mood: 'annoyed', offline: true },
+          { npcId: 'raju', line: getRajuWalkAwayLine(), mood: 'annoyed', offline: false },
           { bargainHint: null },
         );
       }),
@@ -593,7 +603,7 @@ export const useGameStore = create<GameStore>((set, get) => {
           npcId: 'sharma',
           line: getChaiFallback('intro', next.eventId === 'sudden_rain'),
           mood: 'happy',
-          offline: true,
+          offline: false,
         });
       }),
 
@@ -606,7 +616,7 @@ export const useGameStore = create<GameStore>((set, get) => {
           npcId: 'sharma',
           line: getChaiFallback('bought', next.eventId === 'sudden_rain'),
           mood: 'happy',
-          offline: true,
+          offline: false,
         });
       }),
 
@@ -619,7 +629,7 @@ export const useGameStore = create<GameStore>((set, get) => {
           npcId: 'sharma',
           line: getChaiFallback('shortcut', next.eventId === 'sudden_rain'),
           mood: 'neutral',
-          offline: true,
+          offline: false,
         });
       }),
 
@@ -632,7 +642,7 @@ export const useGameStore = create<GameStore>((set, get) => {
           npcId: 'kaka',
           line: getKakaFallback('intro'),
           mood: 'worried',
-          offline: true,
+          offline: false,
         });
       }),
 
@@ -686,7 +696,7 @@ export const useGameStore = create<GameStore>((set, get) => {
           npcId: 'yadav',
           line: getYadavFallback(status),
           mood: status === 'on_time' || status === 'kaka_saves' ? 'happy' : 'strict',
-          offline: true,
+          offline: false,
         });
       }),
 
