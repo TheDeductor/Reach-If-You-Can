@@ -21,6 +21,7 @@ function BargainPanel() {
   const acceptFinalBargain = useGameStore((s) => s.acceptFinalBargain);
   const walkAwayBargain = useGameStore((s) => s.walkAwayBargain);
   const actionLock = useGameStore((s) => s.actionLock);
+  const aiBusy = useGameStore((s) => s.aiBusy);
 
   const [offerInput, setOfferInput] = useState('120');
   const [messageInput, setMessageInput] = useState('');
@@ -107,10 +108,10 @@ function BargainPanel() {
           <div className="flex gap-3">
             <button
               type="submit"
-              disabled={actionLock}
+              disabled={actionLock || aiBusy}
               className="flex-1 rounded-xl border-2 border-ink bg-auto-green px-4 py-2.5 text-sm font-bold text-cream shadow-[2px_2px_0_#222831] disabled:opacity-60 cursor-pointer"
             >
-              Send Offer
+              {aiBusy ? 'Raju is replying...' : 'Send Offer'}
             </button>
             <button
               type="button"
@@ -143,6 +144,7 @@ function CenterScene() {
   const submitGatePlea = useGameStore((s) => s.submitGatePlea);
   const enterGate = useGameStore((s) => s.enterGate);
   const actionLock = useGameStore((s) => s.actionLock);
+  const aiBusy = useGameStore((s) => s.aiBusy);
 
   const [pleaInput, setPleaInput] = useState('');
 
@@ -401,10 +403,10 @@ function CenterScene() {
           />
           <button
             type="submit"
-            disabled={actionLock}
-            className="w-full rounded-xl border-2 border-ink bg-brick px-4 py-2.5 text-sm font-bold text-cream cursor-pointer"
+            disabled={actionLock || aiBusy}
+            className="w-full rounded-xl border-2 border-ink bg-brick px-4 py-2.5 text-sm font-bold text-cream disabled:opacity-60 cursor-pointer"
           >
-            Make your plea
+            {aiBusy ? 'Yadav is replying...' : 'Make your plea'}
           </button>
         </form>
       ) : (
@@ -460,3 +462,4 @@ export function Game() {
     </div>
   );
 }
+

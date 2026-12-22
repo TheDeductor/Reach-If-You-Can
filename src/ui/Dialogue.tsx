@@ -3,6 +3,7 @@ import { useGameStore } from '../store/gameStore';
 
 export function Dialogue() {
   const dialogue = useGameStore((s) => s.dialogue);
+  const aiBusy = useGameStore((s) => s.aiBusy);
   const npc = NPCS[dialogue.npcId];
 
   return (
@@ -24,7 +25,12 @@ export function Dialogue() {
               {dialogue.tone}
             </span>
           )}
-          {dialogue.offline && (
+          {aiBusy && (
+            <span className="ml-auto text-[10px] font-semibold text-auto-green animate-pulse">
+              typing...
+            </span>
+          )}
+          {!aiBusy && dialogue.offline && (
             <span
               className="ml-auto inline-flex items-center gap-1 text-[10px] font-medium text-ink/60"
               title="Written fallback line (offline/no API key)"
@@ -39,3 +45,4 @@ export function Dialogue() {
     </footer>
   );
 }
+

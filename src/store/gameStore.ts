@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { requestNpcReply } from '../ai/client';
 import {
   ReportResult,
   getChaiFallback,
@@ -12,7 +13,7 @@ import {
   getSaathiFallback,
   getYadavFallback,
 } from '../data/fallbacks';
-import { NpcId, NpcMood } from '../data/npcs';
+import { NPCS, NpcId, NpcMood } from '../data/npcs';
 import { evaluateOffer, validateOffer } from '../game/bargain';
 import { applyChoice, getGateStatus } from '../game/engine';
 import { clearSave, loadSave, writeSave } from '../game/save';
@@ -117,6 +118,7 @@ interface GameStore {
   dialogue: DialogueState;
   phoneOpen: boolean;
   actionLock: boolean;
+  aiBusy: boolean;
   bargainHint: string | null;
   saathiAdvice: string | null;
   saathiOffline: boolean;
@@ -133,16 +135,16 @@ interface GameStore {
   callRohan: () => void;
   askSaathi: () => void;
   chooseTransport: (transport: TransportId) => void;
-  submitBargain: (rawOffer: string, message: string) => void;
+  submitBargain: (rawOffer: string, message: string) => Promise<void>;
   acceptFinalBargain: () => void;
   walkAwayBargain: () => void;
   chooseEventOption: (optionId: string) => void;
   buyChai: () => void;
   askSharma: () => void;
   leaveChai: () => void;
-  resolveKaka: (help: boolean) => void;
+  resolveKaka: (help: boolean) => Promise<void>;
   resolveLastLeg: (route: 'main' | 'shortcut') => void;
-  submitGatePlea: (plea: string) => void;
+  submitGatePlea: (plea: string) => Promise<void>;
   enterGate: () => void;
 }
 
@@ -185,6 +187,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     dialogue: getInitialDialogue(initialState),
     phoneOpen: false,
     actionLock: false,
+    aiBusy: false,
     bargainHint: null,
     saathiAdvice: null,
     saathiOffline: true,
@@ -307,46 +310,78 @@ export const useGameStore = create<GameStore>((set, get) => {
         }
       }),
 
-    submitBargain: (rawOffer, _message) =>
-      withLock(() => {
-        const prev = get().state;
-        const validation = validateOffer(rawOffer, prev.money);
-        if (!validation.valid || validation.value === undefined) {
-          set({ bargainHint: validation.hint ?? 'Enter a valid amount.' });
-          return;
-        }
-        const evalRes = evaluateOffer(prev.bargain, validation.value, prev.money);
-        const fb = getRajuFallback(evalRes.decision, evalRes.price);
-        const next = applyChoice(prev, { type: 'BARGAIN_OFFER', offer: validation.value });
-        if (next === prev) return;
+    submitBargain: async (rawOffer, message) => {
+      if (get().actionLock || get().aiBusy) return;
+      const prev = get().state;
+      const validation = validateOffer(rawOffer, prev.money);
+      if (!validation.valid || validation.value === undefined) {
+        set({ bargainHint: validation.hint ?? 'Enter a valid amount.' });
+        return;
+      }
 
-        if (next.phase === 'event' && next.eventId) {
-          commit(
-            next,
-            {
-              npcId: 'raju',
-              line: `${fb.reply} — ${getEventFallbackNarration(next.eventId, next.memory)}`,
-              mood: 'happy',
-              tone: fb.tone,
-              offline: true,
-            },
-            { bargainHint: null },
-          );
-          return;
-        }
+      // 1. Engine decides outcome strictly from the number FIRST
+      const evalRes = evaluateOffer(prev.bargain, validation.value, prev.money);
+      const fb = getRajuFallback(evalRes.decision, evalRes.price);
+      const next = applyChoice(prev, {
+        type: 'BARGAIN_OFFER',
+        offer: validation.value,
+        message,
+      });
+      if (next === prev) return;
 
-        commit(
-          next,
+      set({ aiBusy: true, actionLock: true, bargainHint: null });
+      commit(next, {
+        npcId: 'raju',
+        line: 'Soch raha hoon...',
+        mood: evalRes.decision === 'annoyed' ? 'annoyed' : 'neutral',
+        offline: false,
+      });
+
+      try {
+        // 2. AI voices the engine's fixed decision and classifies player tone
+        const res = await requestNpcReply(
           {
             npcId: 'raju',
-            line: fb.reply,
-            mood: evalRes.decision === 'annoyed' || evalRes.decision === 'final' ? 'annoyed' : 'neutral',
-            tone: fb.tone,
-            offline: true,
+            persona: NPCS.raju.persona,
+            situation: `Auto bargaining. Player offered ₹${validation.value}.`,
+            decision: evalRes.decision,
+            price: evalRes.price,
+            turn: evalRes.bargain.turn,
+            memory: next.memory,
+            playerText: message,
           },
-          { bargainHint: null },
+          fb,
         );
-      }),
+
+        // 3. Tone applies to NEXT turn's floor and records polite_to_raju / rude_to_raju
+        const withTone = applyChoice(get().state, {
+          type: 'BARGAIN_APPLY_TONE',
+          tone: res.data.tone,
+        });
+
+        const mood: NpcMood =
+          res.data.tone === 'rude' || evalRes.decision === 'annoyed' || evalRes.decision === 'final'
+            ? 'annoyed'
+            : evalRes.decision === 'accept' || res.data.tone === 'polite' || res.data.tone === 'funny'
+              ? 'happy'
+              : 'neutral';
+
+        const extraEventLine =
+          withTone.phase === 'event' && withTone.eventId
+            ? ` — ${getEventFallbackNarration(withTone.eventId, withTone.memory)}`
+            : '';
+
+        commit(withTone, {
+          npcId: 'raju',
+          line: `${res.data.reply}${extraEventLine}`,
+          mood,
+          tone: res.data.tone,
+          offline: res.offline,
+        });
+      } finally {
+        set({ aiBusy: false, actionLock: false });
+      }
+    },
 
     acceptFinalBargain: () =>
       withLock(() => {
@@ -430,18 +465,45 @@ export const useGameStore = create<GameStore>((set, get) => {
         });
       }),
 
-    resolveKaka: (help) =>
-      withLock(() => {
-        const prev = get().state;
-        const next = applyChoice(prev, { type: 'RESOLVE_KAKA', help });
-        if (next === prev) return;
-        commit(next, {
+    resolveKaka: async (help) => {
+      if (get().actionLock || get().aiBusy) return;
+      const prev = get().state;
+      const next = applyChoice(prev, { type: 'RESOLVE_KAKA', help });
+      if (next === prev) return;
+
+      const fbLine = getKakaFallback(help ? 'help' : 'ignore');
+      set({ aiBusy: true, actionLock: true });
+      commit(next, {
+        npcId: 'kaka',
+        line: '...',
+        mood: help ? 'happy' : 'worried',
+        offline: false,
+      });
+
+      try {
+        const res = await requestNpcReply(
+          {
+            npcId: 'kaka',
+            persona: NPCS.kaka.persona,
+            situation: help
+              ? 'Student paused their exam rush to guide Kaka toward Civil Hospital.'
+              : 'Student hurried past Kaka without helping.',
+            decision: help ? 'helped' : 'ignored',
+            memory: next.memory,
+            playerText: help ? 'Kaka chalo main rasta dikha deta hoon.' : 'Sorry kaka, exam ke liye late ho raha hoon.',
+          },
+          { reply: fbLine, tone: help ? 'polite' : 'neutral' },
+        );
+        commit(get().state, {
           npcId: 'kaka',
-          line: getKakaFallback(help ? 'help' : 'ignore'),
+          line: res.data.reply,
           mood: help ? 'happy' : 'worried',
-          offline: true,
+          offline: res.offline,
         });
-      }),
+      } finally {
+        set({ aiBusy: false, actionLock: false });
+      }
+    },
 
     resolveLastLeg: (route) =>
       withLock(() => {
@@ -457,18 +519,44 @@ export const useGameStore = create<GameStore>((set, get) => {
         });
       }),
 
-    submitGatePlea: (plea) =>
-      withLock(() => {
-        const prev = get().state;
-        const next = applyChoice(prev, { type: 'SUBMIT_GATE_PLEA', plea });
-        if (next === prev) return;
-        commit(next, {
+    submitGatePlea: async (plea) => {
+      if (get().actionLock || get().aiBusy) return;
+      const prev = get().state;
+      const next = applyChoice(prev, { type: 'SUBMIT_GATE_PLEA', plea });
+      if (next === prev) return;
+
+      const fbLine = getYadavFallback('plea_rejected');
+      set({ aiBusy: true, actionLock: true });
+      commit(next, {
+        npcId: 'yadav',
+        line: 'Ghadi dekh raha hoon...',
+        mood: 'strict',
+        offline: false,
+      });
+
+      try {
+        const res = await requestNpcReply(
+          {
+            npcId: 'yadav',
+            persona: NPCS.yadav.persona,
+            situation: 'Student arrived between 9:31 and 9:35 AM without helping Kaka. Gate stays SHUT.',
+            decision: 'reject',
+            memory: next.memory,
+            playerText: plea || 'Sir please gate khol dijiye!',
+          },
+          { reply: fbLine, tone: 'neutral' },
+        );
+        commit(get().state, {
           npcId: 'yadav',
-          line: getYadavFallback('plea_rejected'),
+          line: res.data.reply,
           mood: 'strict',
-          offline: true,
+          tone: res.data.tone,
+          offline: res.offline,
         });
-      }),
+      } finally {
+        set({ aiBusy: false, actionLock: false });
+      }
+    },
 
     enterGate: () =>
       withLock(() => {
@@ -487,3 +575,4 @@ export const useGameStore = create<GameStore>((set, get) => {
       }),
   };
 });
+
