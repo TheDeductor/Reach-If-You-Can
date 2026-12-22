@@ -1,5 +1,6 @@
 import { NPCS } from '../data/npcs';
 import { useGameStore } from '../store/gameStore';
+import { NpcPortrait } from './NpcPortrait';
 
 export function Dialogue() {
   const dialogue = useGameStore((s) => s.dialogue);
@@ -7,22 +8,19 @@ export function Dialogue() {
   const npc = NPCS[dialogue.npcId];
 
   return (
-    <footer className="rounded-xl border-2 border-ink bg-white px-4 py-3 shadow-[3px_3px_0_#222831] flex items-center gap-3.5 min-h-[78px]">
-      <div
-        className="shrink-0 h-12 w-12 rounded-full border-2 border-ink flex items-center justify-center font-extrabold text-sm"
-        style={{ backgroundColor: npc.color, color: npc.textColor }}
-        aria-label={npc.name}
-      >
-        {npc.initial}
-      </div>
+    <footer className="rounded-xl border-2 border-ink bg-white px-4 py-2.5 shadow-[3px_3px_0_#222831] flex items-center gap-3.5 min-h-[78px]">
+      <NpcPortrait npcId={dialogue.npcId} mood={dialogue.mood} size="md" />
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
           <span className="text-sm font-extrabold text-ink">{npc.name}</span>
           <span className="text-[11px] font-medium text-ink/55">{npc.role}</span>
+          <span className="rounded-full border border-ink/20 bg-cream/70 px-2 py-0.5 text-[9.5px] font-semibold uppercase text-ink/70">
+            {dialogue.mood}
+          </span>
           {dialogue.tone && (
-            <span className="rounded-full border border-ink/30 bg-cream px-2 py-0.5 text-[10px] font-bold uppercase">
-              {dialogue.tone}
+            <span className="rounded-full border border-ink/30 bg-auto-yellow/40 px-2 py-0.5 text-[9.5px] font-bold uppercase">
+              you: {dialogue.tone}
             </span>
           )}
           {aiBusy && (
@@ -45,4 +43,3 @@ export function Dialogue() {
     </footer>
   );
 }
-
