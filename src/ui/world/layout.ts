@@ -277,8 +277,8 @@ export const BUILDINGS: readonly BuildingSpec[] = [
   { id: 'b-corr-1s', x: 18.2, y: 15.6, w: 3.2, d: 2.4, h: 46, roof: '#ECEFF1', left: '#FFFFFF', right: '#E2E6EA', awning: '#B5472F', kind: 'house', collides: true },
 
   // --- 3. RAIL CROSSING ---
-  { id: 'b-cabin', label: 'CROSSING', x: 28.6, y: 14.8, w: 2.6, d: 2.2, h: 34, roof: '#3B424D', left: '#FFFFFF', right: '#E2E6EA', kind: 'crossing_cabin', collides: true },
-  { id: 'b-cross-w', x: 19.6, y: 20.6, w: 3.0, d: 2.4, h: 50, roof: '#C9D2DA', left: '#FFFFFF', right: '#E2E6EA', awning: '#1F7A4D', kind: 'house', collides: true },
+  { id: 'b-cabin', label: 'CROSSING', x: 29.6, y: 12.5, w: 2.6, d: 2.2, h: 34, roof: '#3B424D', left: '#FFFFFF', right: '#E2E6EA', kind: 'crossing_cabin', collides: true },
+  { id: 'b-cross-w', x: 16.6, y: 24.4, w: 2.8, d: 2.2, h: 50, roof: '#C9D2DA', left: '#FFFFFF', right: '#E2E6EA', awning: '#1F7A4D', kind: 'house', collides: true },
   { id: 'b-cross-e', x: 29.0, y: 21.0, w: 3.0, d: 2.6, h: 56, roof: '#B5472F', left: '#FFFFFF', right: '#D9E0E6', awning: '#F4B400', kind: 'corner_shop', collides: true },
 
   // --- 4. CHAI TAPRI (SHARMA JI) ---
@@ -387,7 +387,7 @@ export const WORLD_PROPS: readonly WorldPropSpec[] = [
   { id: 't1', kind: 'neem_tree', x: 6.4, y: 3.4 },
   { id: 't2', kind: 'small_tree', x: 11.4, y: 8.6 },
   { id: 't3', kind: 'neem_tree', x: 20.6, y: 7.4 },
-  { id: 't4', kind: 'small_tree', x: 23.0, y: 17.2 },
+  { id: 't4', kind: 'small_tree', x: 21.3, y: 17.3 },
   { id: 't5', kind: 'neem_tree', x: 16.0, y: 25.0 },
   { id: 't6', kind: 'neem_tree', x: 22.8, y: 29.8 },
   { id: 't7', kind: 'small_tree', x: 27.6, y: 33.4 },
@@ -400,7 +400,7 @@ export const WORLD_PROPS: readonly WorldPropSpec[] = [
   { id: 'p1', kind: 'pole', x: 8.4, y: 4.5 },
   { id: 'p2', kind: 'pole', x: 15.0, y: 6.6 },
   { id: 'p3', kind: 'pole', x: 22.6, y: 12.2 },
-  { id: 'p4', kind: 'pole', x: 23.2, y: 22.8 },
+  { id: 'p4', kind: 'pole', x: 21.2, y: 24.8 },
   { id: 'p5', kind: 'pole', x: 20.8, y: 33.0 },
   { id: 'p6', kind: 'pole', x: 33.6, y: 37.0 },
   { id: 'p7', kind: 'pole', x: 41.2, y: 41.0 },
@@ -432,8 +432,8 @@ export const WORLD_PROPS: readonly WorldPropSpec[] = [
   { id: 'bench2', kind: 'bench', x: 27.6, y: 38.6 },
   { id: 'oranges1', kind: 'oranges', x: 39.2, y: 39.2 },
 
-  // Rail crossing warning signal (the barrier gates themselves are animated in WorldGame)
-  { id: 'sig1', kind: 'signal_lamp', x: 24.4, y: 17.6 },
+  // Rail crossing warning signal (spaced cleanly on north-west shoulder before the boom gate)
+  { id: 'sig1', kind: 'signal_lamp', x: 22.9, y: 17.0 },
 
   // College gate twin brick clock tower arch
   { id: 'arch1', kind: 'college_arch', x: 52.8, y: 49.4 },

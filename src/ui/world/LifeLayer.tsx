@@ -275,73 +275,213 @@ export function EventGroundProps({ eventId }: { eventId: EventId }) {
 }
 
 /**
- * Overhead steel-and-cream pedestrian footbridge spanning the railway tracks
- * whenever the rail_crossing complication is active.
+ * Overhead steel-and-cream pedestrian footbridge placed beside the road on the east
+ * shoulder so it clears the boom gates, signal lamp, and crossing label while spanning
+ * the railway tracks with stepped staircases, truss railings, and concrete footings.
  */
 export function RailFootbridge({ used }: { used: boolean }) {
-  const north = isoToScreen(25.4, 16.4);
-  const south = isoToScreen(26.6, 21.8);
+  const north = isoToScreen(28.0, 16.2);
+  const south = isoToScreen(29.3, 19.7);
+  const deckH = 44;
+  const railH = 14;
+  const halfW = 11;
   const dx = south.x - north.x;
   const dy = south.y - north.y;
   const deckColor = used ? GREEN : COOL;
   const railColor = used ? YELLOW : INK;
+  const stepCount = 6;
+
+  // Stepped isometric staircase helper (bottom -> top landing)
+  const renderStairs = (
+    footX: number,
+    footY: number,
+    topX: number,
+    topY: number,
+    keyPrefix: string,
+  ) => {
+    const sdx = topX - footX;
+    const sdy = topY - footY;
+    return (
+      <g>
+        {/* Solid stair carriage beam */}
+        <polygon
+          points={`${(footX - halfW).toFixed(1)},${footY.toFixed(1)} ${(footX + halfW).toFixed(1)},${footY.toFixed(1)} ${(topX + halfW).toFixed(1)},${(topY - deckH + 5).toFixed(1)} ${(topX - halfW).toFixed(1)},${(topY - deckH + 5).toFixed(1)}`}
+          fill={COOL_DARK}
+          stroke={INK}
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        {/* Individual visible treads */}
+        {Array.from({ length: stepCount }, (_, i) => {
+          const t0 = i / stepCount;
+          const t1 = (i + 1) / stepCount;
+          const x0 = footX + sdx * t0;
+          const y0 = footY - deckH * t0;
+          const x1 = footX + sdx * t1;
+          const y1 = footY - deckH * t1;
+          const mx = (x0 + x1) / 2 + sdx * 0.02;
+          const my = (y0 + y1) / 2 + sdy * 0.02;
+          return (
+            <polygon
+              key={`${keyPrefix}-t-${i}`}
+              points={`${(x0 - halfW + 1).toFixed(1)},${y0.toFixed(1)} ${(x0 + halfW - 1).toFixed(1)},${y0.toFixed(1)} ${(mx + halfW - 1).toFixed(1)},${my.toFixed(1)} ${(mx - halfW + 1).toFixed(1)},${my.toFixed(1)}`}
+              fill={WHITE}
+              stroke={INK}
+              strokeWidth="1.1"
+            />
+          );
+        })}
+        {/* Left & right sloped stair handrails */}
+        <line
+          x1={footX - halfW}
+          y1={footY - railH}
+          x2={topX - halfW}
+          y2={topY - deckH - railH}
+          stroke={railColor}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+        <line
+          x1={footX + halfW}
+          y1={footY - railH}
+          x2={topX + halfW}
+          y2={topY - deckH - railH}
+          stroke={railColor}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+        <line x1={footX - halfW} y1={footY} x2={footX - halfW} y2={footY - railH} stroke={INK} strokeWidth="2" />
+        <line x1={footX + halfW} y1={footY} x2={footX + halfW} y2={footY - railH} stroke={INK} strokeWidth="2" />
+      </g>
+    );
+  };
+
+  const nFoot = { x: north.x + 22, y: north.y - 24 };
+  const sFoot = { x: south.x - 22, y: south.y + 24 };
+
   return (
     <g pointerEvents="none">
-      {/* Ground shadows under bridge deck */}
+      {/* Ground drop shadow */}
       <line
         x1={north.x}
-        y1={north.y}
+        y1={north.y + 4}
         x2={south.x}
-        y2={south.y}
+        y2={south.y + 4}
         stroke={INK}
-        strokeWidth="20"
+        strokeWidth="26"
         strokeLinecap="round"
-        opacity="0.16"
+        opacity="0.14"
       />
-      {/* Support pillars */}
-      <rect x={north.x - 10} y={north.y - 42} width="5" height="44" fill={SLATE} stroke={INK} strokeWidth="1.5" />
-      <rect x={north.x + 5} y={north.y - 42} width="5" height="44" fill={SLATE} stroke={INK} strokeWidth="1.5" />
-      <rect x={south.x - 10} y={south.y - 42} width="5" height="44" fill={SLATE} stroke={INK} strokeWidth="1.5" />
-      <rect x={south.x + 5} y={south.y - 42} width="5" height="44" fill={SLATE} stroke={INK} strokeWidth="1.5" />
-      {/* North & South entry stair ramps */}
-      <polygon
-        points={`${north.x - 24},${north.y - 6} ${north.x - 4},${north.y - 40} ${north.x + 8},${north.y - 36} ${north.x - 12},${north.y - 2}`}
-        fill={OFF}
-        stroke={INK}
-        strokeWidth="1.6"
+
+      {/* Concrete footings & steel H-columns at both landings */}
+      {[north, south].map((pt, idx) => (
+        <g key={`pier-${idx}`}>
+          <rect x={pt.x - halfW - 3} y={pt.y - 4} width="9" height="7" rx="1.5" fill={OFF} stroke={INK} strokeWidth="1.2" />
+          <rect x={pt.x + halfW - 6} y={pt.y - 4} width="9" height="7" rx="1.5" fill={OFF} stroke={INK} strokeWidth="1.2" />
+          <rect x={pt.x - halfW - 1} y={pt.y - deckH} width="5" height={deckH} fill={SLATE} stroke={INK} strokeWidth="1.4" />
+          <rect x={pt.x + halfW - 4} y={pt.y - deckH} width="5" height={deckH} fill={SLATE} stroke={INK} strokeWidth="1.4" />
+          {/* Cross-brace between twin columns */}
+          <line
+            x1={pt.x - halfW + 1}
+            y1={pt.y - deckH * 0.55}
+            x2={pt.x + halfW - 1}
+            y2={pt.y - deckH * 0.25}
+            stroke={INK}
+            strokeWidth="1.4"
+          />
+        </g>
+      ))}
+
+      {/* North staircase (behind span) */}
+      {renderStairs(nFoot.x, nFoot.y, north.x, north.y, 'n')}
+
+      {/* Far-side truss railing */}
+      <line
+        x1={north.x + halfW}
+        y1={north.y - deckH - railH}
+        x2={south.x + halfW}
+        y2={south.y - deckH - railH}
+        stroke={railColor}
+        strokeWidth="2.3"
+        strokeLinecap="round"
       />
+
+      {/* Elevated walkway deck slab + side fascia */}
       <polygon
-        points={`${south.x + 24},${south.y + 4} ${south.x + 4},${south.y - 36} ${south.x - 8},${south.y - 40} ${south.x + 12},${south.y}`}
-        fill={OFF}
-        stroke={INK}
-        strokeWidth="1.6"
-      />
-      {/* Elevated steel deck slab */}
-      <polygon
-        points={`${north.x - 12},${north.y - 42} ${north.x + 12},${north.y - 36} ${south.x + 12},${south.y - 36} ${south.x - 12},${south.y - 42}`}
+        points={`${(north.x - halfW).toFixed(1)},${(north.y - deckH).toFixed(1)} ${(north.x + halfW).toFixed(1)},${(north.y - deckH).toFixed(1)} ${(south.x + halfW).toFixed(1)},${(south.y - deckH).toFixed(1)} ${(south.x - halfW).toFixed(1)},${(south.y - deckH).toFixed(1)}`}
         fill={deckColor}
         stroke={INK}
         strokeWidth="2"
         strokeLinejoin="round"
       />
-      {/* Twin side handrails */}
-      <line x1={north.x - 12} y1={north.y - 52} x2={south.x - 12} y2={south.y - 52} stroke={railColor} strokeWidth="2.4" strokeLinecap="round" />
-      <line x1={north.x + 12} y1={north.y - 46} x2={south.x + 12} y2={south.y - 46} stroke={railColor} strokeWidth="2.4" strokeLinecap="round" />
-      {[0, 0.25, 0.5, 0.75, 1].map((t) => {
+      <polygon
+        points={`${(north.x - halfW).toFixed(1)},${(north.y - deckH).toFixed(1)} ${(south.x - halfW).toFixed(1)},${(south.y - deckH).toFixed(1)} ${(south.x - halfW).toFixed(1)},${(south.y - deckH + 5).toFixed(1)} ${(north.x - halfW).toFixed(1)},${(north.y - deckH + 5).toFixed(1)}`}
+        fill={SLATE}
+        stroke={INK}
+        strokeWidth="1.3"
+      />
+      {/* Anti-slip deck plank lines */}
+      {[0.2, 0.4, 0.6, 0.8].map((t) => {
         const px = north.x + dx * t;
-        const py = north.y + dy * t;
+        const py = north.y + dy * t - deckH;
         return (
-          <g key={t}>
-            <line x1={px - 12} y1={py - 42} x2={px - 12} y2={py - 52} stroke={INK} strokeWidth="1.6" />
-            <line x1={px + 12} y1={py - 36} x2={px + 12} y2={py - 46} stroke={INK} strokeWidth="1.6" />
+          <line
+            key={`plank-${t}`}
+            x1={px - halfW + 1}
+            y1={py}
+            x2={px + halfW - 1}
+            y2={py}
+            stroke={INK}
+            strokeWidth="1"
+            opacity="0.35"
+          />
+        );
+      })}
+
+      {/* Truss vertical posts & diagonal lattice */}
+      {[0, 0.25, 0.5, 0.75, 1].map((t, i, arr) => {
+        const px = north.x + dx * t;
+        const py = north.y + dy * t - deckH;
+        const nextT = arr[i + 1];
+        return (
+          <g key={`truss-${t}`}>
+            <line x1={px - halfW} y1={py} x2={px - halfW} y2={py - railH} stroke={INK} strokeWidth="1.7" />
+            <line x1={px + halfW} y1={py} x2={px + halfW} y2={py - railH} stroke={INK} strokeWidth="1.7" />
+            {nextT !== undefined && (
+              <line
+                x1={px - halfW}
+                y1={py}
+                x2={north.x + dx * nextT - halfW}
+                y2={north.y + dy * nextT - deckH - railH}
+                stroke={INK}
+                strokeWidth="1.1"
+                opacity="0.55"
+              />
+            )}
           </g>
         );
       })}
+
+      {/* Near-side truss top rail */}
+      <line
+        x1={north.x - halfW}
+        y1={north.y - deckH - railH}
+        x2={south.x - halfW}
+        y2={south.y - deckH - railH}
+        stroke={railColor}
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+
+      {/* South staircase (foreground) */}
+      {renderStairs(sFoot.x, sFoot.y, south.x, south.y, 's')}
+
+      {/* Clear overhead gantry sign above the bridge span */}
       <PropTag
-        x={(north.x + south.x) / 2}
-        y={(north.y + south.y) / 2 - 58}
+        x={(north.x + south.x) / 2 + 12}
+        y={(north.y + south.y) / 2 - deckH - railH - 12}
         text={used ? 'FOOTBRIDGE · USED' : 'FOOTBRIDGE'}
-        fill={used ? GREEN : COOL_DARK}
+        fill={used ? GREEN : WHITE}
         color={used ? WHITE : INK}
       />
     </g>

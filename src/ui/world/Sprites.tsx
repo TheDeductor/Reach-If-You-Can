@@ -243,15 +243,20 @@ export function PropArt({ kind, color }: { kind: Exclude<PropKind, 'college_arch
   if (kind === 'signal_lamp') {
     return (
       <g>
-        <rect x="-3" y="-44" width="6" height="44" fill={YELLOW} stroke={INK} strokeWidth="1.4" />
-        <line x1="-3" y1="-16" x2="3" y2="-12" stroke={INK} strokeWidth="3" />
-        <line x1="-3" y1="-28" x2="3" y2="-24" stroke={INK} strokeWidth="3" />
-        <line x1="-10" y1="-50" x2="10" y2="-36" stroke={WHITE} strokeWidth="4" />
-        <line x1="-10" y1="-36" x2="10" y2="-50" stroke={WHITE} strokeWidth="4" />
-        <line x1="-10" y1="-50" x2="10" y2="-36" stroke={INK} strokeWidth="1.6" />
-        <line x1="-10" y1="-36" x2="10" y2="-50" stroke={INK} strokeWidth="1.6" />
-        <circle cx="-7" cy="-30" r="4" fill={BRICK} stroke={INK} strokeWidth="1.2" className="crossing-lamp" />
-        <circle cx="7" cy="-30" r="4" fill={BRICK} stroke={INK} strokeWidth="1.2" className="crossing-lamp-alt" />
+        <ellipse rx="10" ry="4.5" fill={SHADOW} opacity="0.75" />
+        <rect x="-5" y="-5" width="10" height="6" rx="1.5" fill={SLATE} stroke={INK} strokeWidth="1.2" />
+        <rect x="-3" y="-48" width="6" height="44" fill={YELLOW} stroke={INK} strokeWidth="1.4" />
+        <line x1="-3" y1="-15" x2="3" y2="-11" stroke={INK} strokeWidth="3" />
+        <line x1="-3" y1="-25" x2="3" y2="-21" stroke={INK} strokeWidth="3" />
+        {/* Signal lamp bar with dual blinking indicator lights */}
+        <rect x="-13" y="-36" width="26" height="9" rx="2" fill={INK} stroke={INK} strokeWidth="1.2" />
+        <circle cx="-7.5" cy="-31.5" r="3.8" fill={BRICK} stroke={WHITE} strokeWidth="0.9" className="crossing-lamp" />
+        <circle cx="7.5" cy="-31.5" r="3.8" fill={BRICK} stroke={WHITE} strokeWidth="0.9" className="crossing-lamp-alt" />
+        {/* Crossbuck blades */}
+        <line x1="-11" y1="-55" x2="11" y2="-41" stroke={WHITE} strokeWidth="4.4" />
+        <line x1="-11" y1="-41" x2="11" y2="-55" stroke={WHITE} strokeWidth="4.4" />
+        <line x1="-11" y1="-55" x2="11" y2="-41" stroke={INK} strokeWidth="1.6" />
+        <line x1="-11" y1="-41" x2="11" y2="-55" stroke={INK} strokeWidth="1.6" />
       </g>
     );
   }

@@ -339,34 +339,25 @@ function RailTrack() {
   );
 }
 
-/** Two striped boom gates across the road. They close when a train is due. */
+/** Two striped boom gates across the road, spaced cleanly on opposite shoulders outside the tracks. */
 function RailGate({ closed }: { closed: boolean }) {
-  const c = isoToScreen(26, 19);
-  const pPrev = isoToScreen(24, 15);
-  const pNext = isoToScreen(24.5, 23);
-  const tx = pNext.x - pPrev.x;
-  const ty = pNext.y - pPrev.y;
-  const tl = Math.hypot(tx, ty);
-  const ux = tx / tl;
-  const uy = ty / tl;
-  const nx = -uy;
-  const ny = ux;
-  // Place the two booms on either side of the crossing pad, not over it.
-  const armA = { x: c.x - ux * 74 + nx * 46, y: c.y - uy * 74 + ny * 46 };
-  const armB = { x: c.x + ux * 74 - nx * 46, y: c.y + uy * 74 - ny * 46 };
-  const closedA = (Math.atan2(-ny, -nx) * 180) / Math.PI;
-  const closedB = (Math.atan2(ny, nx) * 180) / Math.PI;
+  const armA = isoToScreen(24.4, 17.9); // north-west shoulder before the tracks
+  const armB = isoToScreen(27.2, 20.4); // south-east shoulder past the tracks
+  const armTargetA = isoToScreen(26.9, 17.0);
+  const armTargetB = isoToScreen(24.7, 21.3);
+  const closedA = (Math.atan2(armTargetA.y - armA.y, armTargetA.x - armA.x) * 180) / Math.PI;
+  const closedB = (Math.atan2(armTargetB.y - armB.y, armTargetB.x - armB.x) * 180) / Math.PI;
   const arm = (key: string, p: { x: number; y: number }, closedAngle: number) => (
     <g key={key} transform={`translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)})`}>
       <ellipse cx="0" cy="1" rx="7" ry="3.2" fill={INK} opacity="0.3" />
       <rect x="-4" y="-31" width="8" height="33" fill={YELLOW} stroke={INK} strokeWidth="1.6" />
       <circle cx="0" cy="-34" r="3.4" fill={BRICK} stroke={INK} strokeWidth="1.2" />
       <g transform={`rotate(${(closed ? closedAngle : -90).toFixed(1)})`}>
-        <rect x="0" y="-4" width="96" height="8" rx="2" fill={WHITE} stroke={INK} strokeWidth="1.6" />
-        {[12, 32, 52, 72].map((off) => (
+        <rect x="0" y="-4" width="88" height="8" rx="2" fill={WHITE} stroke={INK} strokeWidth="1.6" />
+        {[12, 30, 48, 66].map((off) => (
           <line key={off} x1={off} y1="-4" x2={off + 9} y2="4" stroke={BRICK} strokeWidth="6" />
         ))}
-        <circle cx="96" cy="0" r="4" fill={YELLOW} stroke={INK} strokeWidth="1.2" />
+        <circle cx="88" cy="0" r="4" fill={YELLOW} stroke={INK} strokeWidth="1.2" />
       </g>
     </g>
   );

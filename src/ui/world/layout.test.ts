@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CROSSING_JAM_QUEUE } from './LifeLayer';
 import {
+  BUILDINGS,
   COLLIDERS,
   LANDMARKS,
   MAIN_ROAD,
@@ -9,6 +10,7 @@ import {
   SHORTCUT_GALI,
   WORLD_NPCS,
   WORLD_PROPS,
+  distanceToPolyline,
   isInsideWalkableCorridor,
   roadProgressAlongMain,
 } from './layout';
@@ -74,6 +76,25 @@ describe('2.5D world geometric integrity', () => {
     for (const q of CROSSING_JAM_QUEUE) {
       expect(roadProgressAlongMain(q.x, q.y), `jam queue ${q.id}`).toBeLessThan(5.3);
     }
+  });
+
+  it('keeps all buildings and crossing props clear of the railway tracks', () => {
+    const track = [
+      { x: 19.5, y: 22.8 },
+      { x: 33.5, y: 14.8 },
+    ];
+    for (const b of BUILDINGS) {
+      const cx = b.x + b.w / 2;
+      const cy = b.y + b.d / 2;
+      expect(
+        distanceToPolyline(cx, cy, track),
+        `building ${b.id} too close to rail track`,
+      ).toBeGreaterThanOrEqual(1.8);
+    }
+    const sig = WORLD_PROPS.find((p) => p.id === 'sig1')!;
+    const pole4 = WORLD_PROPS.find((p) => p.id === 'p4')!;
+    expect(distanceToPolyline(sig.x, sig.y, track)).toBeGreaterThanOrEqual(2.0);
+    expect(distanceToPolyline(pole4.x, pole4.y, track)).toBeGreaterThanOrEqual(2.0);
   });
 
   it('gates the shortcut gali behind asked_sharma', () => {
