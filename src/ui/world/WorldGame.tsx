@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { getGateStatus } from '../../game/engine';
 import { GATE_CLOSE_MINUTES, TransportId, formatTime } from '../../game/state';
 import { useGameStore } from '../../store/gameStore';
 import { Dialogue } from '../Dialogue';
@@ -138,11 +139,33 @@ interface TravelState {
   vehicle: TransportId;
 }
 
+function hudDeltaClass(delta: number | undefined): string {
+  if (!delta) return '';
+  return delta > 0 ? 'flash-gain flash-on-white' : 'flash-loss flash-on-white';
+}
+
 /** One row of 10 pips for the HUD Energy / Battery readouts. */
-function PipRow({ label, value, tone }: { label: string; value: number; tone: string }) {
+function PipRow({
+  label,
+  value,
+  tone,
+  flashClass,
+  flashKey,
+}: {
+  label: string;
+  value: number;
+  tone: string;
+  flashClass?: string;
+  flashKey?: string;
+}) {
   const filled = Math.round(Math.max(0, Math.min(100, value)) / 10);
   return (
-    <div className="flex items-center gap-1.5" role="group" aria-label={`${label} ${value}%`}>
+    <div
+      key={flashKey}
+      className={`flex items-center gap-1.5 rounded px-1 -mx-1 py-0.5 ${flashClass ?? ''}`}
+      role="group"
+      aria-label={`${label} ${value}%`}
+    >
       <span className="w-[40px] text-[8.5px] font-bold uppercase tracking-wide text-ink/60 leading-none">
         {label}
       </span>
@@ -349,6 +372,7 @@ function RailGate({ closed }: { closed: boolean }) {
 
 export function WorldGame() {
   const state = useGameStore((s) => s.state);
+  const lastDelta = useGameStore((s) => s.lastDelta);
   const phoneOpen = useGameStore((s) => s.phoneOpen);
   const setPhoneOpen = useGameStore((s) => s.setPhoneOpen);
   const useItem = useGameStore((s) => s.useItem);
@@ -364,6 +388,14 @@ export function WorldGame() {
   );
   const showActiveRain = rained && !waitedOutRain;
   const crossingJam = state.eventId === 'crossing_jam';
+  const gateStatus = state.phase === 'gate' ? getGateStatus(state) : null;
+  const gateVisualState: 'closed' | 'open' | 'locked' =
+    gateStatus === 'on_time' || gateStatus === 'kaka_saves'
+      ? 'open'
+      : gateStatus === 'plea_rejected' || gateStatus === 'too_late'
+        ? 'locked'
+        : 'closed';
+  const deltaSeq = lastDelta?.seq ?? 0;
 
   const [popupOpen, setPopupOpen] = useState(false);
   const [nearObjective, setNearObjective] = useState(true);
@@ -1290,6 +1322,7 @@ export function WorldGame() {
                 x={prop.x}
                 y={prop.y}
                 color={prop.color}
+                gateState={prop.kind === 'college_arch' ? gateVisualState : undefined}
               />
             ))}
 
@@ -1429,7 +1462,12 @@ export function WorldGame() {
       {/* Top-Left White Torn-Ticket Status Strip */}
       <div className="absolute left-3 top-3 z-20 flex flex-col gap-2 max-w-[360px]">
         <div className="rounded-xl border-2 border-ink bg-white px-3 py-2 shadow-[3px_3px_0_#222831] flex items-stretch gap-3">
-          <div className="flex flex-col justify-center">
+          <div
+            key={`hud-clock-${deltaSeq}`}
+            className={`flex flex-col justify-center rounded-md px-1 -mx-1 ${
+              lastDelta?.minutes ? 'flash-loss flash-on-white' : ''
+            }`}
+          >
             <p className="text-[9px] font-bold uppercase tracking-wider text-ink/55 leading-none">
               {travelVehicle ? 'Travelling...' : 'Clock'}
             </p>
@@ -1441,23 +1479,32 @@ export function WorldGame() {
             </p>
           </div>
           <div className="w-[1.5px] bg-ink/15 my-1" />
-          <div className="flex flex-col justify-center min-w-[52px]">
+          <div
+            key={`hud-cash-${deltaSeq}`}
+            className={`flex flex-col justify-center min-w-[52px] rounded-md px-1 -mx-1 ${hudDeltaClass(
+              lastDelta?.money,
+            )}`}
+          >
             <p className="text-[9px] font-bold uppercase tracking-wider text-ink/55 leading-none">Cash</p>
             <p className={`text-xl font-extrabold leading-tight tabular-nums ${state.money < 30 ? 'text-brick' : ''}`}>
               ₹{state.money}
             </p>
           </div>
           <div className="w-[1.5px] bg-ink/15 my-1" />
-          <div className="flex flex-col justify-center gap-1.5 flex-1 min-w-0">
+          <div className="flex flex-col justify-center gap-1 flex-1 min-w-0">
             <PipRow
               label="Energy"
               value={state.energy}
               tone={isTired ? 'bg-brick' : state.energy < 50 ? 'bg-auto-yellow' : 'bg-auto-green'}
+              flashKey={`hud-energy-${deltaSeq}`}
+              flashClass={hudDeltaClass(lastDelta?.energy)}
             />
             <PipRow
               label="Battery"
               value={state.battery}
               tone={state.battery <= 10 ? 'bg-brick' : 'bg-auto-green'}
+              flashKey={`hud-battery-${deltaSeq}`}
+              flashClass={hudDeltaClass(lastDelta?.battery)}
             />
             {isTired && (
               <p className="text-[9px] font-bold leading-none text-brick">Thak gaye! Walking is slower.</p>

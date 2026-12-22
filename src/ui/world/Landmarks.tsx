@@ -400,8 +400,23 @@ export function CornerShopLandmark({
   );
 }
 
+export type CollegeGateState = 'closed' | 'open' | 'locked';
+
 /** 7. COLLEGE GATE — Twin brick clock towers, central arch, iron gate bars, flanking walls, yellow guard booth */
-export function CollegeGateLandmark({ x = 0, y = 0, standalone = false }: { x?: number; y?: number; standalone?: boolean }) {
+export function CollegeGateLandmark({
+  x = 0,
+  y = 0,
+  standalone = false,
+  gateState = 'closed',
+}: {
+  x?: number;
+  y?: number;
+  standalone?: boolean;
+  gateState?: CollegeGateState;
+}) {
+  const isOpen = gateState === 'open';
+  const isLocked = gateState === 'locked';
+  const leafTransition = 'transform 650ms cubic-bezier(0.22, 1, 0.36, 1)';
   return (
     <g transform={standalone ? 'scale(1.05)' : undefined}>
       {/* Flanking brick compound walls */}
@@ -431,10 +446,55 @@ export function CollegeGateLandmark({ x = 0, y = 0, standalone = false }: { x?: 
       <circle cx={x} cy={y - 68} r="7" fill={WHITE} stroke={INK} strokeWidth="1.6" />
       <line x1={x} y1={y - 68} x2={x} y2={y - 72.5} stroke={INK} strokeWidth="1.4" />
       <line x1={x} y1={y - 68} x2={x + 3.5} y2={y - 67} stroke={INK} strokeWidth="1.4" />
-      {/* Iron gate bars */}
-      {[-20, -13, -6, 1, 8, 15, 21].map((bx) => (
-        <line key={bx} x1={x + bx} y1={y - 48} x2={x + bx} y2={y + 2} stroke={INK} strokeWidth="2.1" />
-      ))}
+      {/* Subtle open archway wash when admitted */}
+      {isOpen && (
+        <path
+          d={`M ${x - 24} ${y - 46} Q ${x} ${y - 66} ${x + 24} ${y - 46} L ${x + 24} ${y + 2} L ${x - 24} ${y + 2} Z`}
+          fill={GREEN}
+          opacity="0.18"
+        />
+      )}
+
+      {/* Iron gate bars — split left & right leaves hinged at the towers */}
+      <g className={isLocked ? 'gate-lock-shake' : undefined}>
+        <g transform={`translate(${x - 24}, ${y - 23})`}>
+          <g
+            style={{
+              transform: isOpen ? 'scaleX(0.24) skewY(-9deg)' : 'scaleX(1)',
+              transition: leafTransition,
+            }}
+          >
+            <line x1="0" y1="-22" x2="23" y2="-22" stroke={INK} strokeWidth="2.2" />
+            <line x1="0" y1="22" x2="23" y2="22" stroke={INK} strokeWidth="2.2" />
+            {[4, 11, 18].map((bx) => (
+              <line key={bx} x1={bx} y1="-25" x2={bx} y2="25" stroke={INK} strokeWidth="2.1" />
+            ))}
+          </g>
+        </g>
+        <g transform={`translate(${x + 24}, ${y - 23})`}>
+          <g
+            style={{
+              transform: isOpen ? 'scaleX(0.24) skewY(9deg)' : 'scaleX(1)',
+              transition: leafTransition,
+            }}
+          >
+            <line x1="-23" y1="-22" x2="0" y2="-22" stroke={INK} strokeWidth="2.2" />
+            <line x1="-23" y1="22" x2="0" y2="22" stroke={INK} strokeWidth="2.2" />
+            {[-23, -16, -9, -3].map((bx) => (
+              <line key={bx} x1={bx} y1="-25" x2={bx} y2="25" stroke={INK} strokeWidth="2.1" />
+            ))}
+          </g>
+        </g>
+        {/* Padlock + red chain overlay when locked/rejected */}
+        {isLocked && (
+          <g transform={`translate(${x}, ${y - 22})`}>
+            <line x1="-10" y1="-2" x2="10" y2="-2" stroke={BRICK} strokeWidth="3" strokeLinecap="round" />
+            <path d="M -4 -5 A 4 4 0 0 1 4 -5" fill="none" stroke={INK} strokeWidth="2.2" />
+            <rect x="-6.5" y="-5" width="13" height="11" rx="2" fill={BRICK} stroke={INK} strokeWidth="1.6" />
+            <circle cx="0" cy="0.5" r="1.7" fill={WHITE} />
+          </g>
+        )}
+      </g>
 
       {/* Guard booth */}
       <g transform={`translate(${x + 62}, ${y + 16})`}>

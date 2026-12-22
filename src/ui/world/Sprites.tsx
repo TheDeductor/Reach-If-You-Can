@@ -1,7 +1,7 @@
 import { TransportId } from '../../game/state';
 import { isoToScreen } from './iso';
 import { PhaseBlockerSpec, PropKind, WorldNpcSpec } from './layout';
-import { CollegeGateLandmark, IsoBuilding } from './Landmarks';
+import { CollegeGateLandmark, CollegeGateState, IsoBuilding } from './Landmarks';
 import {
   BRICK,
   BRICK_DARK,
@@ -269,13 +269,25 @@ export function PropArt({ kind, color }: { kind: Exclude<PropKind, 'college_arch
   );
 }
 
-export function StreetProp({ kind, x, y, color }: { kind: PropKind; x: number; y: number; color?: string }) {
+export function StreetProp({
+  kind,
+  x,
+  y,
+  color,
+  gateState,
+}: {
+  kind: PropKind;
+  x: number;
+  y: number;
+  color?: string;
+  gateState?: CollegeGateState;
+}) {
   const sp = isoToScreen(x, y);
   const depth = (x + y).toFixed(2);
   if (kind === 'college_arch') {
     return (
       <g data-depth={depth}>
-        <CollegeGateLandmark x={sp.x} y={sp.y} />
+        <CollegeGateLandmark x={sp.x} y={sp.y} gateState={gateState} />
       </g>
     );
   }

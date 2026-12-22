@@ -64,6 +64,7 @@ function BargainPanel() {
 
   const [offerInput, setOfferInput] = useState('120');
   const [messageInput, setMessageInput] = useState('');
+  const [offerShake, setOfferShake] = useState(0);
 
   const { bargain } = state;
   const isFinal = bargain.status === 'final';
@@ -75,6 +76,9 @@ function BargainPanel() {
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     void submitBargain(offerInput, messageInput);
+    if (useGameStore.getState().bargainHint) {
+      setOfferShake((n) => n + 1);
+    }
     setMessageInput('');
   };
 
@@ -130,7 +134,9 @@ function BargainPanel() {
                 type="number"
                 value={offerInput}
                 onChange={(e) => setOfferInput(e.target.value)}
-                className="mt-1 w-full rounded-lg border-2 border-ink bg-white px-3 py-2 text-base font-extrabold"
+                className={`mt-1 w-full rounded-lg border-2 bg-white px-3 py-2 text-base font-extrabold ${
+                  bargainHint ? 'border-brick' : 'border-ink'
+                } ${offerShake > 0 ? (offerShake % 2 === 1 ? 'input-shake-a' : 'input-shake-b') : ''}`}
                 placeholder="120"
               />
             </label>
@@ -195,6 +201,7 @@ export function CenterScene() {
   const aiBusy = useGameStore((s) => s.aiBusy);
 
   const [pleaInput, setPleaInput] = useState('');
+  const [pleaShake, setPleaShake] = useState(0);
 
   if (state.phase === 'transport') {
     const transports = getAvailableTransports(state);
@@ -421,6 +428,9 @@ export function CenterScene() {
   const onPleaSubmit = (e: FormEvent) => {
     e.preventDefault();
     void submitGatePlea(pleaInput);
+    if (useGameStore.getState().gatePleaHint) {
+      setPleaShake((n) => n + 1);
+    }
   };
 
   return (
@@ -450,7 +460,9 @@ export function CenterScene() {
               if (gatePleaHint) clearGatePleaHint();
             }}
             placeholder="Sir bas 2 minute late ho gaya, exam hai..."
-            className="w-full rounded-lg border-2 border-ink bg-white px-3 py-2 text-sm"
+            className={`w-full rounded-lg border-2 bg-white px-3 py-2 text-sm ${
+              gatePleaHint ? 'border-brick' : 'border-ink'
+            } ${pleaShake > 0 ? (pleaShake % 2 === 1 ? 'input-shake-a' : 'input-shake-b') : ''}`}
           />
           {gatePleaHint && <p className="text-xs font-bold text-brick">{gatePleaHint}</p>}
           <button
