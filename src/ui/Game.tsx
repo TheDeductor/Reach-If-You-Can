@@ -143,6 +143,8 @@ function CenterScene() {
   const resolveLastLeg = useGameStore((s) => s.resolveLastLeg);
   const submitGatePlea = useGameStore((s) => s.submitGatePlea);
   const enterGate = useGameStore((s) => s.enterGate);
+  const eventNarration = useGameStore((s) => s.eventNarration);
+  const eventOffline = useGameStore((s) => s.eventOffline);
   const actionLock = useGameStore((s) => s.actionLock);
   const aiBusy = useGameStore((s) => s.aiBusy);
 
@@ -191,9 +193,17 @@ function CenterScene() {
     return (
       <div className="space-y-4">
         <header>
-          <p className="text-xs font-bold uppercase tracking-wider text-brick">Beat 2 · Complication</p>
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold uppercase tracking-wider text-brick">Beat 2 · Complication</p>
+            {eventOffline && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-ink/60">
+                <span className="h-1.5 w-1.5 rounded-full bg-brick/70" />
+                offline line
+              </span>
+            )}
+          </div>
           <h2 className="text-2xl font-extrabold">{ev.title}</h2>
-          <p className="mt-1 text-sm text-ink/80">{ev.clue}</p>
+          <p className="mt-1 text-sm text-ink/80">{eventNarration ?? ev.clue}</p>
         </header>
         <div className="space-y-2.5">
           {options.map((opt) => (

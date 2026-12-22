@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { applyChoice } from '../game/engine';
 import { createInitialState } from '../game/state';
-import { MAX_PLAYER_TEXT_CHARS, requestNpcReply, sanitizePlayerText } from './client';
+import {
+  MAX_PLAYER_TEXT_CHARS,
+  requestDirector,
+  requestNpcReply,
+  requestReport,
+  requestSaathi,
+  sanitizePlayerText,
+} from './client';
 
 const baseContext = {
   npcId: 'raju' as const,
@@ -103,3 +110,124 @@ describe('abuse & prompt-injection resistance', () => {
     }
   });
 });
+
+describe('director, saathi, and report AI clients (mocked)', () => {
+  it('director accepts eligible eventId and rejects ineligible eventId', async () => {
+    const dirCtx = {
+      transport: 'bus' as const,
+      time: '8:50 AM',
+      money: 130,
+      energy: 65,
+      battery: 30,
+      memory: [] as const,
+      eligibleEvents: [
+        { id: 'bus_breakdown' as const, description: 'Engine smoke' },
+        { id: 'baraat_jam' as const, description: 'Band music' },
+      ],
+    };
+    const fb = { eventId: 'bus_breakdown' as const, narration: 'Fallback clue.' };
+
+    const validFetch = vi.fn<typeof fetch>(async () =>
+      new Response(
+        JSON.stringify({
+          ok: true,
+          fallback: false,
+          data: { eventId: 'baraat_jam', narration: 'Dhol baj raha hai aage!' },
+        }),
+        { status: 200 },
+      ),
+    );
+    const okRes = await requestDirector(dirCtx, fb, validFetch);
+    expect(okRes.offline).toBe(false);
+    expect(okRes.data.eventId).toBe('baraat_jam');
+
+    const badFetch = vi.fn<typeof fetch>(async () =>
+      new Response(
+        JSON.stringify({
+          ok: true,
+          fallback: false,
+          data: { eventId: 'wrong_direction', narration: 'Wrong transport event!' },
+        }),
+        { status: 200 },
+      ),
+    );
+    const badRes = await requestDirector(dirCtx, fb, badFetch);
+    expect(badRes.offline).toBe(true);
+    expect(badRes.data).toEqual(fb);
+  });
+
+  it('saathi returns parsed advice and falls back on error', async () => {
+    const saathiCtx = {
+      time: '8:10 AM',
+      minutesLeft: 80,
+      money: 150,
+      energy: 80,
+      battery: 24,
+      phase: 'transport',
+      routes: [{ label: 'City Bus', rupees: '₹20', minutes: 40, energyCost: 15, available: true }],
+    };
+    const fb = { advice: 'Fallback advice.' };
+
+    const okFetch = vi.fn<typeof fetch>(async () =>
+      new Response(
+        JSON.stringify({
+          ok: true,
+          fallback: false,
+          data: { advice: 'Bus sasti hai par slow hai. Shared auto balanced option hai.' },
+        }),
+        { status: 200 },
+      ),
+    );
+    const res = await requestSaathi(saathiCtx, fb, okFetch);
+    expect(res.offline).toBe(false);
+    expect(res.data.advice).toContain('Shared auto');
+
+    const failFetch = vi.fn<typeof fetch>(async () => new Response('err', { status: 500 }));
+    expect((await requestSaathi(saathiCtx, fb, failFetch)).offline).toBe(true);
+  });
+
+  it('report returns parsed recap and falls back on bad schema', async () => {
+    const repCtx = {
+      endingId: 'full_marks_timing',
+      endingTitle: 'Full Marks Timing',
+      endingSubtitle: 'On time!',
+      arrivalTime: '8:56 AM',
+      money: 110,
+      energy: 45,
+      battery: 30,
+      memory: ['asked_sharma'] as const,
+      log: [
+        { time: '8:10 AM', text: 'Chose Shared Auto' },
+        { time: '8:46 AM', text: 'Asked Sharma ji' },
+      ],
+    };
+    const fb = { headline: 'Fallback', story: 'Fallback story', tip: 'Fallback tip' };
+
+    const okFetch = vi.fn<typeof fetch>(async () =>
+      new Response(
+        JSON.stringify({
+          ok: true,
+          fallback: false,
+          data: {
+            headline: 'Topper Timing!',
+            story: 'Shared auto liya aur Sharma ji ka shortcut suna — seedha gate andar!',
+            tip: 'Keep calm and carry ₹40.',
+          },
+        }),
+        { status: 200 },
+      ),
+    );
+    const res = await requestReport(repCtx, fb, okFetch);
+    expect(res.offline).toBe(false);
+    expect(res.data.headline).toBe('Topper Timing!');
+
+    const badFetch = vi.fn<typeof fetch>(async () =>
+      new Response(
+        JSON.stringify({ ok: true, fallback: false, data: { headline: 'Oops' } }),
+        { status: 200 },
+      ),
+    );
+    expect((await requestReport(repCtx, fb, badFetch)).offline).toBe(true);
+  });
+});
+

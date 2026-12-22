@@ -10,6 +10,7 @@ export function Phone() {
   const askSaathi = useGameStore((s) => s.askSaathi);
   const saathiAdvice = useGameStore((s) => s.saathiAdvice);
   const saathiOffline = useGameStore((s) => s.saathiOffline);
+  const saathiBusy = useGameStore((s) => s.saathiBusy);
   const useItem = useGameStore((s) => s.useItem);
   const actionLock = useGameStore((s) => s.actionLock);
 
@@ -71,13 +72,15 @@ export function Phone() {
               </p>
               <button
                 type="button"
-                disabled={!canAskSaathi || actionLock}
+                disabled={!canAskSaathi || actionLock || saathiBusy}
                 onClick={askSaathi}
                 className="mt-2.5 w-full rounded-lg border border-ink bg-auto-yellow px-3 py-2 text-xs font-bold text-ink disabled:opacity-50 cursor-pointer"
               >
-                {canAskSaathi
-                  ? `Ask Saathi (-${SAATHI_BATTERY_COST}% battery)`
-                  : `Need ${SAATHI_BATTERY_COST}% battery`}
+                {saathiBusy
+                  ? 'Saathi is thinking...'
+                  : canAskSaathi
+                    ? `Ask Saathi (-${SAATHI_BATTERY_COST}% battery)`
+                    : `Need ${SAATHI_BATTERY_COST}% battery`}
               </button>
             </div>
 
@@ -126,3 +129,4 @@ export function Phone() {
     </div>
   );
 }
+

@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { requestNpcReply } from '../ai/client';
+import {
+  requestDirector,
+  requestNpcReply,
+  requestReport,
+  requestSaathi,
+} from '../ai/client';
 import {
   ReportResult,
   getChaiFallback,
@@ -15,9 +20,11 @@ import {
 } from '../data/fallbacks';
 import { NPCS, NpcId, NpcMood } from '../data/npcs';
 import { evaluateOffer, validateOffer } from '../game/bargain';
-import { applyChoice, getGateStatus } from '../game/engine';
+import { ENDINGS } from '../game/endings';
+import { applyChoice, getGateStatus, getTransportSummary } from '../game/engine';
+import { getEligibleEvents, pickEventBySeed } from '../game/events';
 import { clearSave, loadSave, writeSave } from '../game/save';
-import { GameState, PackItem, Tone, TransportId } from '../game/state';
+import { EventId, GATE_CLOSE_MINUTES, GameState, PackItem, Tone, TransportId, formatTime } from '../game/state';
 
 export interface DialogueState {
   npcId: NpcId;
@@ -119,6 +126,10 @@ interface GameStore {
   phoneOpen: boolean;
   actionLock: boolean;
   aiBusy: boolean;
+  saathiBusy: boolean;
+  reportBusy: boolean;
+  eventNarration: string | null;
+  eventOffline: boolean;
   bargainHint: string | null;
   saathiAdvice: string | null;
   saathiOffline: boolean;
@@ -133,10 +144,10 @@ interface GameStore {
   pickItem: (item: PackItem) => void;
   useItem: () => void;
   callRohan: () => void;
-  askSaathi: () => void;
-  chooseTransport: (transport: TransportId) => void;
+  askSaathi: () => Promise<void>;
+  chooseTransport: (transport: TransportId) => Promise<void>;
   submitBargain: (rawOffer: string, message: string) => Promise<void>;
-  acceptFinalBargain: () => void;
+  acceptFinalBargain: () => Promise<void>;
   walkAwayBargain: () => void;
   chooseEventOption: (optionId: string) => void;
   buyChai: () => void;
@@ -145,14 +156,26 @@ interface GameStore {
   resolveKaka: (help: boolean) => Promise<void>;
   resolveLastLeg: (route: 'main' | 'shortcut') => void;
   submitGatePlea: (plea: string) => Promise<void>;
-  enterGate: () => void;
+  enterGate: () => Promise<void>;
 }
 
 export const useGameStore = create<GameStore>((set, get) => {
   const commit = (
     next: GameState,
     dialogue?: DialogueState,
-    extra?: Partial<Pick<GameStore, 'bargainHint' | 'saathiAdvice' | 'saathiOffline' | 'endingReport' | 'endingReportOffline' | 'phoneOpen'>>,
+    extra?: Partial<
+      Pick<
+        GameStore,
+        | 'bargainHint'
+        | 'saathiAdvice'
+        | 'saathiOffline'
+        | 'endingReport'
+        | 'endingReportOffline'
+        | 'phoneOpen'
+        | 'eventNarration'
+        | 'eventOffline'
+      >
+    >,
   ) => {
     const prev = get().state;
     const seq = get().deltaSeq + 1;
@@ -182,12 +205,51 @@ export const useGameStore = create<GameStore>((set, get) => {
     }
   };
 
+  const askDirectorForTransport = async (
+    baseState: GameState,
+    transport: TransportId,
+  ): Promise<{ eventId: EventId; narration: string; offline: boolean }> => {
+    const eligible = getEligibleEvents(transport);
+    const seeded = pickEventBySeed(transport, baseState.seed);
+    const fallback = {
+      eventId: seeded.id,
+      narration: getEventFallbackNarration(seeded.id, baseState.memory),
+    };
+    const res = await requestDirector(
+      {
+        transport,
+        time: formatTime(baseState.minutes),
+        money: baseState.money,
+        energy: baseState.energy,
+        battery: baseState.battery,
+        memory: baseState.memory,
+        eligibleEvents: eligible.map((ev) => ({
+          id: ev.id,
+          description: `${ev.title} — ${ev.summary}`,
+        })),
+      },
+      fallback,
+    );
+    return {
+      eventId: res.data.eventId,
+      narration: res.data.narration,
+      offline: res.offline,
+    };
+  };
+
   return {
     state: initialState,
     dialogue: getInitialDialogue(initialState),
     phoneOpen: false,
     actionLock: false,
     aiBusy: false,
+    saathiBusy: false,
+    reportBusy: false,
+    eventNarration:
+      initialState.phase === 'event' && initialState.eventId
+        ? getEventFallbackNarration(initialState.eventId, initialState.memory)
+        : null,
+    eventOffline: true,
     bargainHint: null,
     saathiAdvice: null,
     saathiOffline: true,
@@ -230,6 +292,8 @@ export const useGameStore = create<GameStore>((set, get) => {
             bargainHint: null,
             saathiAdvice: null,
             endingReport: null,
+            eventNarration: null,
+            eventOffline: true,
           },
         );
       }),
@@ -271,44 +335,103 @@ export const useGameStore = create<GameStore>((set, get) => {
         });
       }),
 
-    askSaathi: () =>
-      withLock(() => {
-        const prev = get().state;
-        const next = applyChoice(prev, { type: 'USE_SAATHI' });
-        if (next === prev) return;
-        const advice = getSaathiFallback(next);
-        commit(
-          next,
-          { npcId: 'saathi', line: advice, mood: 'neutral', offline: true },
-          { saathiAdvice: advice, saathiOffline: true },
-        );
-      }),
+    askSaathi: async () => {
+      if (get().actionLock || get().saathiBusy) return;
+      const prev = get().state;
+      const next = applyChoice(prev, { type: 'USE_SAATHI' });
+      if (next === prev) return;
+      const fallbackAdvice = getSaathiFallback(next);
 
-    chooseTransport: (transport) =>
-      withLock(() => {
-        const prev = get().state;
+      set({ saathiBusy: true, actionLock: true });
+      commit(
+        next,
+        { npcId: 'saathi', line: 'Route calculate kar raha hoon...', mood: 'neutral', offline: false },
+        { saathiAdvice: 'Thinking...', saathiOffline: false },
+      );
+
+      try {
+        const res = await requestSaathi(
+          {
+            time: formatTime(next.minutes),
+            minutesLeft: Math.max(0, GATE_CLOSE_MINUTES - next.minutes),
+            money: next.money,
+            energy: next.energy,
+            battery: next.battery,
+            phase: next.phase,
+            routes:
+              next.phase === 'transport'
+                ? getTransportSummary(next).map((r) => ({
+                    label: r.label,
+                    rupees: r.rupees,
+                    minutes: r.minutes,
+                    energyCost: r.energyCost,
+                    available: r.available,
+                  }))
+                : [],
+          },
+          { advice: fallbackAdvice },
+        );
+        commit(
+          get().state,
+          { npcId: 'saathi', line: res.data.advice, mood: 'neutral', offline: res.offline },
+          { saathiAdvice: res.data.advice, saathiOffline: res.offline },
+        );
+      } finally {
+        set({ saathiBusy: false, actionLock: false });
+      }
+    },
+
+    chooseTransport: async (transport) => {
+      if (get().actionLock || get().aiBusy) return;
+      const prev = get().state;
+      if (transport === 'own') {
         const next = applyChoice(prev, { type: 'CHOOSE_TRANSPORT', transport });
         if (next === prev) return;
-        if (next.phase === 'bargain') {
-          commit(
-            next,
-            { npcId: 'raju', line: getRajuIntroLine(), mood: 'neutral', offline: true },
-            { bargainHint: null },
-          );
-          return;
-        }
-        if (next.phase === 'event' && next.eventId) {
-          commit(next, {
+        commit(
+          next,
+          { npcId: 'raju', line: getRajuIntroLine(), mood: 'neutral', offline: true },
+          { bargainHint: null },
+        );
+        return;
+      }
+
+      // Check feasibility before calling Director AI
+      const dryRun = applyChoice(prev, { type: 'CHOOSE_TRANSPORT', transport });
+      if (dryRun === prev) return;
+
+      set({ aiBusy: true, actionLock: true });
+      commit(prev, {
+        npcId: transport === 'bike' ? 'rohan' : 'narrator',
+        line: 'Raste ka haal dekh raha hoon...',
+        mood: 'worried',
+        offline: false,
+      });
+
+      try {
+        const dir = await askDirectorForTransport(prev, transport);
+        const next = applyChoice(prev, {
+          type: 'CHOOSE_TRANSPORT',
+          transport,
+          nextEventId: dir.eventId,
+        });
+        if (next === prev || !next.eventId) return;
+        commit(
+          next,
+          {
             npcId: transport === 'bike' ? 'rohan' : 'narrator',
             line:
               transport === 'bike'
-                ? `${getRohanCallFallback()} ${getEventFallbackNarration(next.eventId, next.memory)}`
-                : getEventFallbackNarration(next.eventId, next.memory),
+                ? `${getRohanCallFallback()} ${dir.narration}`
+                : dir.narration,
             mood: 'worried',
-            offline: true,
-          });
-        }
-      }),
+            offline: dir.offline,
+          },
+          { eventNarration: dir.narration, eventOffline: dir.offline },
+        );
+      } finally {
+        set({ aiBusy: false, actionLock: false });
+      }
+    },
 
     submitBargain: async (rawOffer, message) => {
       if (get().actionLock || get().aiBusy) return;
@@ -322,15 +445,9 @@ export const useGameStore = create<GameStore>((set, get) => {
       // 1. Engine decides outcome strictly from the number FIRST
       const evalRes = evaluateOffer(prev.bargain, validation.value, prev.money);
       const fb = getRajuFallback(evalRes.decision, evalRes.price);
-      const next = applyChoice(prev, {
-        type: 'BARGAIN_OFFER',
-        offer: validation.value,
-        message,
-      });
-      if (next === prev) return;
 
       set({ aiBusy: true, actionLock: true, bargainHint: null });
-      commit(next, {
+      commit(prev, {
         npcId: 'raju',
         line: 'Soch raha hoon...',
         mood: evalRes.decision === 'annoyed' ? 'annoyed' : 'neutral',
@@ -338,6 +455,19 @@ export const useGameStore = create<GameStore>((set, get) => {
       });
 
       try {
+        let dirResult: { eventId: EventId; narration: string; offline: boolean } | null = null;
+        if (evalRes.decision === 'accept') {
+          dirResult = await askDirectorForTransport(prev, 'own');
+        }
+
+        const next = applyChoice(prev, {
+          type: 'BARGAIN_OFFER',
+          offer: validation.value,
+          message,
+          nextEventId: dirResult?.eventId,
+        });
+        if (next === prev) return;
+
         // 2. AI voices the engine's fixed decision and classifies player tone
         const res = await requestNpcReply(
           {
@@ -354,7 +484,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         );
 
         // 3. Tone applies to NEXT turn's floor and records polite_to_raju / rude_to_raju
-        const withTone = applyChoice(get().state, {
+        const withTone = applyChoice(next, {
           type: 'BARGAIN_APPLY_TONE',
           tone: res.data.tone,
         });
@@ -366,40 +496,62 @@ export const useGameStore = create<GameStore>((set, get) => {
               ? 'happy'
               : 'neutral';
 
-        const extraEventLine =
-          withTone.phase === 'event' && withTone.eventId
-            ? ` — ${getEventFallbackNarration(withTone.eventId, withTone.memory)}`
-            : '';
+        const extraEventLine = dirResult ? ` — ${dirResult.narration}` : '';
 
-        commit(withTone, {
-          npcId: 'raju',
-          line: `${res.data.reply}${extraEventLine}`,
-          mood,
-          tone: res.data.tone,
-          offline: res.offline,
-        });
+        commit(
+          withTone,
+          {
+            npcId: 'raju',
+            line: `${res.data.reply}${extraEventLine}`,
+            mood,
+            tone: res.data.tone,
+            offline: res.offline,
+          },
+          dirResult
+            ? { eventNarration: dirResult.narration, eventOffline: dirResult.offline }
+            : undefined,
+        );
       } finally {
         set({ aiBusy: false, actionLock: false });
       }
     },
 
-    acceptFinalBargain: () =>
-      withLock(() => {
-        const prev = get().state;
-        const finalPrice = prev.bargain.agreedPrice ?? prev.bargain.ask;
-        const next = applyChoice(prev, { type: 'BARGAIN_ACCEPT_FINAL' });
+    acceptFinalBargain: async () => {
+      if (get().actionLock || get().aiBusy) return;
+      const prev = get().state;
+      const dryRun = applyChoice(prev, { type: 'BARGAIN_ACCEPT_FINAL' });
+      if (dryRun === prev) return;
+
+      const finalPrice = prev.bargain.agreedPrice ?? prev.bargain.ask;
+      set({ aiBusy: true, actionLock: true, bargainHint: null });
+      commit(prev, {
+        npcId: 'raju',
+        line: 'Chalo nikalte hain...',
+        mood: 'neutral',
+        offline: false,
+      });
+
+      try {
+        const dir = await askDirectorForTransport(prev, 'own');
+        const next = applyChoice(prev, {
+          type: 'BARGAIN_ACCEPT_FINAL',
+          nextEventId: dir.eventId,
+        });
         if (next === prev || !next.eventId) return;
         commit(
           next,
           {
             npcId: 'raju',
-            line: `₹${finalPrice} done! Chalo fast. ${getEventFallbackNarration(next.eventId, next.memory)}`,
+            line: `₹${finalPrice} done! Chalo fast. ${dir.narration}`,
             mood: 'neutral',
-            offline: true,
+            offline: dir.offline,
           },
-          { bargainHint: null },
+          { eventNarration: dir.narration, eventOffline: dir.offline, bargainHint: null },
         );
-      }),
+      } finally {
+        set({ aiBusy: false, actionLock: false });
+      }
+    },
 
     walkAwayBargain: () =>
       withLock(() => {
@@ -558,21 +710,44 @@ export const useGameStore = create<GameStore>((set, get) => {
       }
     },
 
-    enterGate: () =>
-      withLock(() => {
-        const prev = get().state;
-        const next = applyChoice(prev, { type: 'ENTER_GATE' });
-        if (next === prev || !next.endingId) return;
-        commit(
-          next,
-          get().dialogue,
+    enterGate: async () => {
+      if (get().actionLock || get().reportBusy) return;
+      const prev = get().state;
+      const next = applyChoice(prev, { type: 'ENTER_GATE' });
+      if (next === prev || !next.endingId) return;
+
+      const endingInfo = ENDINGS[next.endingId];
+      const fallback = getReportFallback(next, next.endingId);
+      set({ reportBusy: true, actionLock: true });
+      commit(next, get().dialogue, {
+        endingReport: fallback,
+        endingReportOffline: false,
+        phoneOpen: false,
+      });
+
+      try {
+        const res = await requestReport(
           {
-            endingReport: getReportFallback(next, next.endingId),
-            endingReportOffline: true,
-            phoneOpen: false,
+            endingId: next.endingId,
+            endingTitle: endingInfo.title,
+            endingSubtitle: endingInfo.subtitle,
+            arrivalTime: formatTime(next.minutes),
+            money: next.money,
+            energy: next.energy,
+            battery: next.battery,
+            memory: next.memory,
+            log: next.log,
           },
+          fallback,
         );
-      }),
+        set({
+          endingReport: res.data,
+          endingReportOffline: res.offline,
+        });
+      } finally {
+        set({ reportBusy: false, actionLock: false });
+      }
+    },
   };
 });
 

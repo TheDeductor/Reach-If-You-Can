@@ -6,6 +6,7 @@ export function Ending() {
   const state = useGameStore((s) => s.state);
   const report = useGameStore((s) => s.endingReport);
   const reportOffline = useGameStore((s) => s.endingReportOffline);
+  const reportBusy = useGameStore((s) => s.reportBusy);
   const resetGame = useGameStore((s) => s.resetGame);
 
   const info = ENDINGS[state.endingId ?? 'gate_band'];
@@ -52,12 +53,20 @@ export function Ending() {
         <div className="mt-5 grid grid-cols-2 gap-5">
           <section className="rounded-xl border border-ink/30 bg-cream/60 p-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold">Your Morning Report</h2>
-              {reportOffline && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink/60">
-                  <span className="h-2 w-2 rounded-full bg-brick/70" />
-                  offline line
+              <h2 className="text-lg font-bold">
+                {report?.headline ?? 'Your Morning Report'}
+              </h2>
+              {reportBusy ? (
+                <span className="text-[11px] font-semibold text-auto-green animate-pulse">
+                  writing recap...
                 </span>
+              ) : (
+                reportOffline && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink/60">
+                    <span className="h-2 w-2 rounded-full bg-brick/70" />
+                    offline line
+                  </span>
+                )
               )}
             </div>
             <p className="mt-2 text-sm text-ink/90 leading-relaxed">
@@ -99,3 +108,4 @@ export function Ending() {
     </main>
   );
 }
+
