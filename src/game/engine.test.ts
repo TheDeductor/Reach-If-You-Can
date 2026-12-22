@@ -467,6 +467,17 @@ describe('energy penalties, forced rest, double-click, seed & save', () => {
     expect(pickEventBySeed('bus', 999).id).toBe(pickEventBySeed('bus', 999).id);
   });
 
+  it('deducts 6% battery for Saathi and disables below 6%', () => {
+    const mid: GameState = {
+      ...createInitialState(44),
+      phase: 'transport',
+      battery: 10,
+    };
+    const afterOne = applyChoice(mid, { type: 'USE_SAATHI' });
+    expect(afterOne.battery).toBe(4);
+    expect(applyChoice(afterOne, { type: 'USE_SAATHI' })).toBe(afterOne);
+  });
+
   it('persists and validates save with Zod under reach-if-you-can-v1', () => {
     const storage = makeMemoryStorage();
     const state = runChoices(createInitialState(88), [
@@ -489,3 +500,4 @@ describe('energy penalties, forced rest, double-click, seed & save', () => {
     expect(storage.getItem(SAVE_KEY)).toBeNull();
   });
 });
+

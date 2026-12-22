@@ -26,6 +26,7 @@ export const BUS_COST = 20;
 export const SHARED_AUTO_COST = 40;
 export const BIKE_FUEL_COST = 50;
 export const ROHAN_CALL_BATTERY_COST = 5;
+export const SAATHI_BATTERY_COST = 6;
 export const CHAI_COST = 15;
 export const POWERBANK_BATTERY_GAIN = 40;
 export const TIFFIN_ENERGY_GAIN = 25;
@@ -313,6 +314,22 @@ export function applyChoice(state: GameState, choice: Choice): GameState {
         rohanCalled: true,
         battery: clamp(state.battery - ROHAN_CALL_BATTERY_COST, 0, 100),
         log: appendLog(state, 'Called Rohan (-5% battery).'),
+      };
+    }
+
+    case 'USE_SAATHI': {
+      if (
+        state.battery < SAATHI_BATTERY_COST ||
+        state.phase === 'title' ||
+        state.phase === 'pack' ||
+        state.phase === 'ending'
+      ) {
+        return state;
+      }
+      return {
+        ...state,
+        battery: clamp(state.battery - SAATHI_BATTERY_COST, 0, 100),
+        log: appendLog(state, 'Asked Saathi for route advice (-6% battery).'),
       };
     }
 
@@ -649,3 +666,4 @@ export function applyChoice(state: GameState, choice: Choice): GameState {
     }
   }
 }
+

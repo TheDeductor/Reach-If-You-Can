@@ -232,3 +232,4 @@ export function pickEventBySeed(transport: TransportId, seed: number): GameEvent
   const idx = Math.floor(rng() * eligible.length);
   return eligible[idx] ?? first;
 }
+

@@ -76,3 +76,4 @@ export function evaluateEnding(state: Pick<GameState, 'minutes' | 'money' | 'ene
 
   return 'full_marks_timing';
 }
+

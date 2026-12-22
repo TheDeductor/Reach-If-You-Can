@@ -86,6 +86,7 @@ export type Choice =
   | { type: 'PICK_ITEM'; item: PackItem }
   | { type: 'USE_ITEM' }
   | { type: 'CALL_ROHAN' }
+  | { type: 'USE_SAATHI' }
   | { type: 'CHOOSE_TRANSPORT'; transport: TransportId; nextEventId?: EventId }
   | { type: 'BARGAIN_OFFER'; offer: number; message?: string; nextEventId?: EventId }
   | { type: 'BARGAIN_APPLY_TONE'; tone: Tone }
@@ -216,3 +217,4 @@ export function applyTimeAndEnergy(
     actualMinutesAdded: minutes - currentMinutes,
   };
 }
+
