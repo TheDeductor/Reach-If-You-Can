@@ -8,7 +8,7 @@ export function Dialogue() {
   const npc = NPCS[dialogue.npcId];
 
   return (
-    <footer className="rounded-xl border-2 border-ink bg-white px-4 py-2.5 shadow-[3px_3px_0_#222831] flex items-center gap-3.5 min-h-[78px]">
+    <footer className="rounded-2xl border-2 border-ink bg-white px-4 py-2.5 shadow-[3px_3px_0_#222831] flex items-center gap-3.5 min-h-[78px]">
       <NpcPortrait npcId={dialogue.npcId} mood={dialogue.mood} size="md" />
 
       <div className="flex-1 min-w-0">

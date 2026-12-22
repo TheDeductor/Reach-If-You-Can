@@ -17,6 +17,7 @@ import {
 import {
   BUILDINGS,
   COLLIDERS,
+  FLAVOR_DISTRICTS,
   INTERACTION_RADIUS,
   LANDMARKS,
   MAIN_ROAD,
@@ -30,7 +31,21 @@ import {
   isInsideWalkableCorridor,
   roadProgressAlongMain,
 } from './layout';
+import type { FlavorDistrictSpec } from './layout';
 import { BaraatLights, ChaiSteam, RainPuddles, getSkyColors } from './LifeLayer';
+import {
+  BRICK,
+  BRICK_LIGHT,
+  COOL_DARK,
+  GREEN,
+  INK,
+  MIST,
+  OFF,
+  SLATE,
+  WHITE,
+  WOOD,
+  YELLOW,
+} from './palette';
 import {
   IsoBuilding,
   NpcFigure,
@@ -43,7 +58,7 @@ import {
 
 const PLAYER_RADIUS = 0.42;
 const WALK_SCREEN_PX_PER_SEC = 215; // ~2 min continuous walk across full ~68-unit S-curve
-const AUTO_WALK_ISO_PER_SEC = 26; // "Go there" auto-walk: ~0.8-1.2 s, Space skips
+const AUTO_WALK_ISO_PER_SEC = 18; // "Go there" auto-walk: ~0.8-1.2 s, Space skips
 const TRAVEL_DURATION_MS = 1200; // fast display-only ride animation, Space skips
 
 function isTypingTarget(el: Element | null): boolean {
@@ -82,6 +97,173 @@ interface TravelState {
   startMinutes: number;
   endMinutes: number;
   vehicle: TransportId;
+}
+
+/** One row of 10 pips for the HUD Energy / Battery readouts. */
+function PipRow({ label, value, tone }: { label: string; value: number; tone: string }) {
+  const filled = Math.round(Math.max(0, Math.min(100, value)) / 10);
+  return (
+    <div className="flex items-center gap-1.5" role="group" aria-label={`${label} ${value}%`}>
+      <span className="w-[40px] text-[8.5px] font-bold uppercase tracking-wide text-ink/60 leading-none">
+        {label}
+      </span>
+      <span className="flex gap-[2px]" aria-hidden="true">
+        {Array.from({ length: 10 }, (_, i) => (
+          <span
+            key={i}
+            className={`h-[9px] w-[5px] rounded-[1.5px] border border-ink/70 ${
+              i < filled ? tone : 'bg-[#ECEFF1]'
+            }`}
+          />
+        ))}
+      </span>
+      <span className="ml-auto text-[10px] font-extrabold leading-none tabular-nums">{value}%</span>
+    </div>
+  );
+}
+
+/** Decorative outer-neighbourhood vignette: cricket maidan, sabzi mandi, water tank. */
+function FlavorDistrict({ district }: { district: FlavorDistrictSpec }) {
+  const { kind, x, y, w, d } = district;
+  const base = isoGroundQuad(x, y, w, d);
+  if (kind === 'cricket') {
+    const pitch = isoGroundQuad(x + w * 0.34, y + d * 0.18, w * 0.22, d * 0.64);
+    const sA = isoToScreen(x + w * 0.45, y + d * 0.2);
+    const sB = isoToScreen(x + w * 0.45, y + d * 0.74);
+    const stumps = (p: { x: number; y: number }, key: string) => (
+      <g key={key} transform={`translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)})`}>
+        <line x1="-5" y1="0" x2="-5" y2="-12" stroke={INK} strokeWidth="2" strokeLinecap="round" />
+        <line x1="0" y1="0" x2="0" y2="-12" stroke={INK} strokeWidth="2" strokeLinecap="round" />
+        <line x1="5" y1="0" x2="5" y2="-12" stroke={INK} strokeWidth="2" strokeLinecap="round" />
+      </g>
+    );
+    return (
+      <g>
+        <polygon points={base} fill="#D5E3CE" stroke={COOL_DARK} strokeWidth="1.6" strokeLinejoin="round" />
+        <polygon points={pitch} fill={MIST} stroke={COOL_DARK} strokeWidth="1.2" />
+        {stumps(sA, 'a')}
+        {stumps(sB, 'b')}
+      </g>
+    );
+  }
+  if (kind === 'mandi') {
+    const stalls: ReadonlyArray<{ cx: number; cy: number; color: string }> = [
+      { cx: x + 1.4, cy: y + 1.5, color: YELLOW },
+      { cx: x + 3.0, cy: y + d - 1.4, color: GREEN },
+      { cx: x + w - 1.3, cy: y + 2.0, color: BRICK },
+    ];
+    return (
+      <g>
+        <polygon points={base} fill={MIST} stroke={COOL_DARK} strokeWidth="1.6" strokeLinejoin="round" />
+        {stalls.map((s, i) => {
+          const sp = isoToScreen(s.cx, s.cy);
+          return (
+            <g key={i} transform={`translate(${sp.x.toFixed(1)}, ${sp.y.toFixed(1)})`}>
+              <ellipse rx="16" ry="7" fill={COOL_DARK} opacity="0.45" />
+              <rect x="-12" y="-12" width="24" height="9" rx="2" fill={s.color} stroke={INK} strokeWidth="1.4" />
+              <rect x="-10" y="-3" width="20" height="10" fill={WHITE} stroke={INK} strokeWidth="1.2" />
+              <rect x="-8" y="3" width="7" height="5" rx="1" fill={WOOD} stroke={INK} strokeWidth="0.9" />
+              <rect x="1" y="3" width="7" height="5" rx="1" fill={WOOD} stroke={INK} strokeWidth="0.9" />
+            </g>
+          );
+        })}
+      </g>
+    );
+  }
+  const sp = isoToScreen(x + w / 2, y + d / 2);
+  return (
+    <g>
+      <polygon points={base} fill={MIST} stroke={COOL_DARK} strokeWidth="1.6" strokeLinejoin="round" />
+      <g transform={`translate(${sp.x.toFixed(1)}, ${sp.y.toFixed(1)})`}>
+        <ellipse rx="20" ry="9" fill={COOL_DARK} opacity="0.5" />
+        <line x1="-11" y1="0" x2="-11" y2="-18" stroke={SLATE} strokeWidth="3" />
+        <line x1="11" y1="0" x2="11" y2="-18" stroke={SLATE} strokeWidth="3" />
+        <line x1="0" y1="2" x2="0" y2="-18" stroke={SLATE} strokeWidth="3" />
+        <rect x="-16" y="-36" width="32" height="20" rx="4" fill={OFF} stroke={INK} strokeWidth="1.8" />
+        <ellipse cx="0" cy="-36" rx="16" ry="5.5" fill={WHITE} stroke={INK} strokeWidth="1.8" />
+        <line x1="-15" y1="-30" x2="15" y2="-30" stroke={COOL_DARK} strokeWidth="1.5" />
+        <line x1="-15" y1="-24" x2="15" y2="-24" stroke={COOL_DARK} strokeWidth="1.5" />
+        <path
+          d="M 0 -41 L 0 -47 M 0 -47 L -4 -44 M 0 -47 L 4 -44"
+          fill="none"
+          stroke={INK}
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      </g>
+    </g>
+  );
+}
+
+/** White zebra-crossing bars painted across the road at a given angle. */
+function ZebraCrossing({ x, y, angle }: { x: number; y: number; angle: number }) {
+  const p = isoToScreen(x, y);
+  return (
+    <g transform={`translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)}) rotate(${angle})`} pointerEvents="none">
+      {[-26, -13, 0, 13, 26].map((off) => (
+        <rect
+          key={off}
+          x="-17"
+          y={off - 3.5}
+          width="34"
+          height="7"
+          rx="1.5"
+          fill={WHITE}
+          stroke={INK}
+          strokeWidth="0.9"
+          opacity="0.95"
+        />
+      ))}
+    </g>
+  );
+}
+
+/** A small passenger train that periodically crosses the railway in the background. */
+function PassingTrain() {
+  const a = isoToScreen(19.5, 22.8);
+  return (
+    <g
+      transform={`translate(${a.x.toFixed(1)}, ${a.y.toFixed(1)}) rotate(7.76)`}
+      opacity="0.95"
+      pointerEvents="none"
+    >
+      <g>
+        <animateTransform
+          attributeName="transform"
+          type="translate"
+          values="-360 0; 1040 0"
+          dur="11s"
+          begin="1.5s"
+          repeatCount="indefinite"
+        />
+        {[0, 46, 92].map((ox, i) => (
+          <g key={i} transform={`translate(${ox - 70}, 0)`}>
+            {i === 0 ? (
+              <>
+                <path
+                  d="M 0 -22 L 42 -22 L 42 0 L 0 0 Z"
+                  fill={BRICK_LIGHT}
+                  stroke={INK}
+                  strokeWidth="1.8"
+                  strokeLinejoin="round"
+                />
+                <rect x="4" y="-17" width="24" height="8" rx="1.2" fill={SLATE} stroke={INK} strokeWidth="1" />
+              </>
+            ) : (
+              <>
+                <rect x="0" y="-20" width="42" height="20" rx="3" fill={WHITE} stroke={INK} strokeWidth="1.8" />
+                <rect x="5" y="-16" width="13" height="8" rx="1.2" fill={SLATE} stroke={INK} strokeWidth="1" />
+                <rect x="22" y="-20" width="16" height="20" fill={GREEN} stroke={INK} strokeWidth="1.4" />
+              </>
+            )}
+            <rect x="3" y="-3" width="36" height="3.5" rx="1" fill={YELLOW} stroke={INK} strokeWidth="0.8" />
+            <circle cx="10" cy="4" r="3.4" fill={INK} />
+            <circle cx="32" cy="4" r="3.4" fill={INK} />
+          </g>
+        ))}
+      </g>
+    </g>
+  );
 }
 
 export function WorldGame() {
@@ -191,6 +373,22 @@ export function WorldGame() {
       setDisplayMinutes(prevMinutes);
     } else {
       setDisplayMinutes(state.minutes);
+      // After resolving the event, chai or Kaka beat, walk automatically to the next stop.
+      const autoNextPhase =
+        (prevPhase === 'event' && state.phase === 'chai') ||
+        (prevPhase === 'chai' && state.phase === 'kaka') ||
+        (prevPhase === 'kaka' && state.phase === 'lastLeg');
+      if (autoNextPhase) {
+        const targetSpot = getLandmarkByPhase(state.phase);
+        const path = buildAutoWalkPath(playerPosRef.current, targetSpot);
+        const total = polylineLength(path);
+        if (total >= 1.0) {
+          autoWalkRef.current = { path, dist: 0, total };
+          setIsAutoWalking(true);
+        } else {
+          setPopupOpen(true);
+        }
+      }
     }
   }, [state.phase, state.minutes, state.transport, state.log]);
 
@@ -584,6 +782,7 @@ export function WorldGame() {
   const isLate = minutesLeft < 0;
   const isTired = state.energy < 25;
   const canUseItem = state.item !== null && state.item !== 'cash' && !state.itemUsed;
+  const timePressure = isLate ? 1 : minutesLeft < 15 ? Math.max(0, 1 - minutesLeft / 15) : 0;
   const sky = getSkyColors(displayMinutes);
 
   return (
@@ -592,7 +791,11 @@ export function WorldGame() {
       className="relative h-screen w-screen overflow-hidden select-none bg-[#F6F7F8]"
     >
       {/* Full-screen 2.5D Isometric SVG World */}
-      <svg className="absolute inset-0 h-full w-full" aria-label="Walkable 2.5D Indian street">
+      <svg
+        className="absolute inset-0 h-full w-full"
+        aria-label="Walkable 2.5D Indian street"
+        style={{ filter: isTired ? 'saturate(0.75)' : undefined, transition: 'filter 400ms ease' }}
+      >
         <defs>
           <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={sky.top} />
@@ -633,6 +836,11 @@ export function WorldGame() {
               strokeLinecap="round"
               opacity="0.55"
             />
+          ))}
+
+          {/* Outer flavour districts: cricket maidan, sabzi mandi, water tank */}
+          {FLAVOR_DISTRICTS.map((d) => (
+            <FlavorDistrict key={d.id} district={d} />
           ))}
 
           {/* Winding S-curve road: cool kerb, white sidewalk, dark slate road, white dashes */}
@@ -679,24 +887,31 @@ export function WorldGame() {
             opacity="0.85"
           />
 
+          {/* Zebra crossings near Auto Stand and Final Turn */}
+          <ZebraCrossing x={12.2} y={6.8} angle={44.5} />
+          <ZebraCrossing x={44.2} y={44.35} angle={65} />
+
           {/* Railway track across Crossing (3. Rail Crossing) */}
           {(() => {
             const a = isoToScreen(19.5, 22.8);
             const b = isoToScreen(33.5, 14.8);
             return (
-              <g opacity="0.95">
-                <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#B5472F" strokeWidth="7" />
-                <line x1={a.x} y1={a.y + 10} x2={b.x} y2={b.y + 10} stroke="#B5472F" strokeWidth="7" />
-                <line
-                  x1={a.x}
-                  y1={a.y + 5}
-                  x2={b.x}
-                  y2={b.y + 5}
-                  stroke="#222831"
-                  strokeWidth="12"
-                  strokeDasharray="4 14"
-                />
-              </g>
+              <>
+                <g opacity="0.95">
+                  <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#B5472F" strokeWidth="7" />
+                  <line x1={a.x} y1={a.y + 10} x2={b.x} y2={b.y + 10} stroke="#B5472F" strokeWidth="7" />
+                  <line
+                    x1={a.x}
+                    y1={a.y + 5}
+                    x2={b.x}
+                    y2={b.y + 5}
+                    stroke="#222831"
+                    strokeWidth="12"
+                    strokeDasharray="4 14"
+                  />
+                </g>
+                <PassingTrain />
+              </>
             );
           })()}
 
@@ -796,6 +1011,14 @@ export function WorldGame() {
               />
             ))}
 
+            {/* Locked shortcut gali shows subtle cones outside the main road curve */}
+            {!knowsShortcut && (
+              <>
+                <StreetProp kind="cones" x={43.4} y={41.6} />
+                <StreetProp kind="cones" x={45.9} y={40.0} />
+              </>
+            )}
+
             {WORLD_NPCS.map((npc) => (
               <NpcFigure key={npc.id} npc={npc} />
             ))}
@@ -858,39 +1081,77 @@ export function WorldGame() {
         <div className="rain-overlay fixed inset-0 pointer-events-none opacity-30 z-10" />
       )}
 
-      {/* Top-Left Compact Floating HUD */}
-      <div className="absolute left-3 top-3 z-20 flex flex-col gap-2 max-w-[300px]">
-        <div className="rounded-xl border-2 border-ink bg-white/95 px-3 py-2 shadow-[3px_3px_0_#222831] flex items-center gap-3">
-          <div>
-            <p className="text-[9.5px] font-bold uppercase text-ink/60 leading-none">
+      {/* Time pressure: subtle amber/brick edge vignette as 9:30 nears */}
+      {timePressure > 0 && (
+        <div
+          className="pointer-events-none fixed inset-0 z-10"
+          style={{
+            background: `radial-gradient(ellipse at center, rgba(181,71,47,0) 52%, rgba(181,71,47,${(
+              0.3 * timePressure
+            ).toFixed(2)}) 100%)`,
+          }}
+        />
+      )}
+
+      {/* Fatigue: slate edge vignette (world also desaturates) */}
+      {isTired && (
+        <div
+          className="pointer-events-none fixed inset-0 z-10"
+          style={{
+            background:
+              'radial-gradient(ellipse at center, rgba(34,40,49,0) 48%, rgba(34,40,49,0.36) 100%)',
+          }}
+        />
+      )}
+
+      {/* Top-Left White Torn-Ticket Status Strip */}
+      <div className="absolute left-3 top-3 z-20 flex flex-col gap-2 max-w-[360px]">
+        <div className="rounded-xl border-2 border-ink bg-white px-3 py-2 shadow-[3px_3px_0_#222831] flex items-stretch gap-3">
+          <div className="flex flex-col justify-center">
+            <p className="text-[9px] font-bold uppercase tracking-wider text-ink/55 leading-none">
               {travelVehicle ? 'Travelling...' : 'Clock'}
             </p>
-            <p className="text-lg font-extrabold leading-tight tabular-nums">
+            <p className="text-[22px] font-extrabold leading-tight tabular-nums">
               {formatTime(displayMinutes)}
             </p>
             <p className={`text-[10px] font-bold ${isLate ? 'text-brick' : 'text-auto-green'}`}>
               {isLate ? `${Math.abs(minutesLeft)}m late` : `${minutesLeft}m left`}
             </p>
           </div>
-          <div className="h-9 w-[1.5px] bg-ink/15" />
-          <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs font-extrabold tabular-nums">
-            <span className={state.money < 30 ? 'text-brick' : ''}>₹{state.money}</span>
-            <span className={state.battery <= 10 ? 'text-brick' : ''}>{state.battery}%</span>
-            <span className={`col-span-2 text-[11px] ${isTired ? 'text-brick' : 'text-auto-green'}`}>
-              Energy {state.energy}/100 {isTired ? '· Thak gaye!' : ''}
-            </span>
+          <div className="w-[1.5px] bg-ink/15 my-1" />
+          <div className="flex flex-col justify-center min-w-[52px]">
+            <p className="text-[9px] font-bold uppercase tracking-wider text-ink/55 leading-none">Cash</p>
+            <p className={`text-xl font-extrabold leading-tight tabular-nums ${state.money < 30 ? 'text-brick' : ''}`}>
+              ₹{state.money}
+            </p>
+          </div>
+          <div className="w-[1.5px] bg-ink/15 my-1" />
+          <div className="flex flex-col justify-center gap-1.5 flex-1 min-w-0">
+            <PipRow
+              label="Energy"
+              value={state.energy}
+              tone={isTired ? 'bg-brick' : state.energy < 50 ? 'bg-auto-yellow' : 'bg-auto-green'}
+            />
+            <PipRow
+              label="Battery"
+              value={state.battery}
+              tone={state.battery <= 10 ? 'bg-brick' : 'bg-auto-green'}
+            />
+            {isTired && (
+              <p className="text-[9px] font-bold leading-none text-brick">Thak gaye! Walking is slower.</p>
+            )}
           </div>
         </div>
 
-        <div className="rounded-xl border-2 border-ink bg-auto-yellow/95 px-3 py-2 shadow-[3px_3px_0_#222831] flex items-center justify-between gap-2">
+        <div className="rounded-xl border-2 border-ink border-l-[6px] border-l-auto-yellow bg-white px-3 py-2 shadow-[3px_3px_0_#222831] flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[9px] font-bold uppercase tracking-wider text-ink/70">Objective</p>
+            <p className="text-[9px] font-bold uppercase tracking-wider text-ink/55">Objective</p>
             <p className="text-xs font-extrabold truncate">
               {activeLandmark.label} — {activeLandmark.promptText}
             </p>
           </div>
           {nearObjective && !travelVehicle && !isAutoWalking ? (
-            <span className="shrink-0 rounded-lg border-2 border-ink bg-white px-2 py-1 text-[10px] font-extrabold text-auto-green">
+            <span className="shrink-0 rounded-lg border-2 border-ink/40 bg-[#F6F7F8] px-2 py-1 text-[10px] font-extrabold text-auto-green">
               Here
             </span>
           ) : (
@@ -898,7 +1159,7 @@ export function WorldGame() {
               type="button"
               onClick={handleGoThere}
               disabled={actionLock || travelVehicle !== null || isAutoWalking}
-              className="shrink-0 rounded-lg border-2 border-ink bg-auto-green px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer disabled:opacity-50"
+              className="shrink-0 rounded-lg border-2 border-ink bg-auto-yellow px-2.5 py-1 text-[11px] font-bold text-ink cursor-pointer disabled:opacity-50"
             >
               {travelVehicle ? 'En route' : isAutoWalking ? 'Walking...' : 'Go there'}
             </button>
@@ -939,19 +1200,23 @@ export function WorldGame() {
 
       {/* Travel banner (Space to skip) */}
       {travelVehicle && (
-        <div className="absolute left-1/2 bottom-[102px] -translate-x-1/2 z-20 rounded-xl border-2 border-ink bg-ink text-white px-4 py-2 text-xs font-extrabold shadow-[4px_4px_0_#F4B400]">
-          Travelling by {travelVehicle.toUpperCase()} · Press <span className="text-auto-yellow">Space</span> to skip
+        <div className="absolute left-1/2 bottom-[102px] -translate-x-1/2 z-20 rounded-xl border-2 border-ink bg-white px-4 py-2 text-xs font-extrabold text-ink shadow-[3px_3px_0_#222831] flex items-center gap-1.5 whitespace-nowrap">
+          Travelling by {travelVehicle.toUpperCase()} · Press{' '}
+          <span className="rounded-md border-2 border-ink bg-auto-yellow px-1.5 py-0.5 text-[10px]">Space</span> to skip
         </div>
       )}
 
       {/* Center Interaction Cue */}
-      {!travelVehicle && nearObjective && !popupOpen && !phoneOpen && (
+      {!travelVehicle && nearObjective && !popupOpen && !phoneOpen && !isAutoWalking && (
         <button
           type="button"
           onClick={() => setPopupOpen(true)}
-          className="absolute left-1/2 bottom-[102px] -translate-x-1/2 z-20 rounded-xl border-2 border-ink bg-auto-yellow px-4 py-2 text-sm font-extrabold text-ink shadow-[4px_4px_0_#222831] cursor-pointer animate-bounce"
+          className="absolute left-1/2 bottom-[102px] -translate-x-1/2 z-20 rounded-full border-2 border-ink bg-white px-3.5 py-1.5 text-xs font-extrabold text-ink shadow-[3px_3px_0_#222831] cursor-pointer flex items-center gap-2 whitespace-nowrap hover:bg-[#F6F7F8]"
         >
-          Press E · {activeLandmark.promptText}
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded-md border-2 border-ink bg-auto-yellow text-[10px] font-extrabold leading-none">
+            E
+          </span>
+          {activeLandmark.promptText}
         </button>
       )}
 
@@ -967,12 +1232,17 @@ export function WorldGame() {
         <button
           type="button"
           onClick={() => setPhoneOpen(true)}
-          className={`shrink-0 h-[78px] w-[78px] rounded-2xl border-2 border-ink shadow-[3px_3px_0_#222831] flex flex-col items-center justify-center cursor-pointer transition hover:-translate-y-0.5 ${
-            state.battery === 0 ? 'bg-ink/75 text-white' : 'bg-ink text-white hover:bg-auto-green'
+          aria-label={`Open phone (${state.battery}% battery)`}
+          title="Open phone"
+          className={`shrink-0 h-[78px] w-[78px] rounded-full border-2 border-ink shadow-[3px_3px_0_#222831] flex flex-col items-center justify-center cursor-pointer transition hover:-translate-y-0.5 ${
+            state.battery === 0 ? 'bg-[#ECEFF1] text-ink/60' : 'bg-white text-ink hover:bg-auto-yellow/30'
           }`}
         >
-          <span className="text-[10px] font-bold uppercase tracking-wider">Phone</span>
-          <span className={`text-lg font-extrabold leading-none mt-0.5 ${state.battery <= 10 ? 'text-auto-yellow' : ''}`}>
+          <svg width="20" height="24" viewBox="0 0 20 24" aria-hidden="true">
+            <rect x="4" y="1.5" width="12" height="21" rx="3" fill="none" stroke="currentColor" strokeWidth="2" />
+            <line x1="8" y1="19" x2="12" y2="19" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+          <span className={`text-[10px] font-extrabold leading-none mt-0.5 tabular-nums ${state.battery <= 10 ? 'text-brick' : ''}`}>
             {state.battery}%
           </span>
         </button>

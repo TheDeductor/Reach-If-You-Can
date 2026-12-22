@@ -312,6 +312,22 @@ export const BUILDINGS: readonly BuildingSpec[] = [
   { id: 'w8', x: 52.2, y: 52.4, w: 0.6, d: 3.2, h: 20, roof: '#B5472F', left: '#CC5D44', right: '#8A3320', kind: 'wall', collides: true },
 ];
 
+/** Decorative outer-neighbourhood districts outside the walkable corridor. */
+export interface FlavorDistrictSpec {
+  id: string;
+  kind: 'cricket' | 'mandi' | 'watertank';
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+}
+
+export const FLAVOR_DISTRICTS: readonly FlavorDistrictSpec[] = [
+  { id: 'cricket-maidan', kind: 'cricket', x: 8, y: 32, w: 8, d: 8 },
+  { id: 'sabzi-mandi', kind: 'mandi', x: 25, y: 7, w: 6, d: 5 },
+  { id: 'water-tank', kind: 'watertank', x: 40, y: 28, w: 5, d: 5 },
+];
+
 export const COLLIDERS: readonly IsoCollider[] = BUILDINGS.filter((b) => b.collides).map((b) => ({
   id: b.id,
   x: b.x,

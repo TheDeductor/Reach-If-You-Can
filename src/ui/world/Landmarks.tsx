@@ -351,7 +351,17 @@ export function HospitalLandmark({ x = 0, y = 0, standalone = false }: { x?: num
 }
 
 /** 6. CORNER SHOP — Chamfered 2-storey shop, yellow/green striped awnings, shutter, crates, water tank */
-export function CornerShopLandmark({ x = 0, y = 0, standalone = false }: { x?: number; y?: number; standalone?: boolean }) {
+export function CornerShopLandmark({
+  x = 0,
+  y = 0,
+  standalone = false,
+  showSign = true,
+}: {
+  x?: number;
+  y?: number;
+  standalone?: boolean;
+  showSign?: boolean;
+}) {
   const g = (ox: number, oy: number) => `${(x + ox).toFixed(1)},${(y + oy).toFixed(1)}`;
   return (
     <g transform={standalone ? 'scale(1.1)' : undefined}>
@@ -385,7 +395,7 @@ export function CornerShopLandmark({ x = 0, y = 0, standalone = false }: { x?: n
       <rect x={x + 8} y={y - 72} width="14" height="12" rx="2" fill={INK} />
       <ellipse cx={x + 15} cy={y - 72} rx="7" ry="3" fill={SLATE} stroke={INK} strokeWidth="1" />
 
-      {!standalone && <SignTag x={x} y={y - 84} text="CORNER SHOP" />}
+      {!standalone && showSign && <SignTag x={x} y={y - 84} text="CORNER SHOP" />}
     </g>
   );
 }
@@ -485,7 +495,7 @@ export function IsoBuilding({
   if (building.kind === 'corner_shop') {
     return (
       <g data-depth={poly.depth.toFixed(2)}>
-        <CornerShopLandmark x={c.x} y={c.y + 4} />
+        <CornerShopLandmark x={c.x} y={c.y + 4} showSign={Boolean(building.label)} />
       </g>
     );
   }
@@ -496,6 +506,37 @@ export function IsoBuilding({
   const doorPts = `${doorA.x.toFixed(1)},${doorA.y.toFixed(1)} ${doorB.x.toFixed(1)},${doorB.y.toFixed(1)} ${doorB.x.toFixed(1)},${(doorB.y - 16).toFixed(1)} ${doorA.x.toFixed(1)},${(doorA.y - 16).toFixed(1)}`;
   const cols = building.kind === 'wall' ? 0 : Math.max(1, Math.min(3, Math.floor(building.w * 0.75)));
 
+  // Geometry helpers for generic houses: brick plinth, floor bands, parapet, side window.
+  const parseFace = (face: string) =>
+    face
+      .trim()
+      .split(/\s+/)
+      .map((pair) => pair.split(',').map(Number) as [number, number]);
+  const mix = (a: [number, number], b: [number, number], t: number): [number, number] => [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+  ];
+  const leftF = parseFace(poly.left); // [b3, b2, t2, t3]
+  const rightF = parseFace(poly.right); // [b2, b1, t1, t2]
+  const topF = parseFace(poly.top); // [t0, t1, t2, t3]
+  const floorA = mix(leftF[3]!, leftF[0]!, 0.4);
+  const floorB = mix(leftF[2]!, leftF[1]!, 0.4);
+  const floorC = mix(rightF[3]!, rightF[0]!, 0.4);
+  const floorD = mix(rightF[2]!, rightF[1]!, 0.4);
+  const plinthPoly = (face: [number, number][], fromTop: number) => {
+    const a = mix(face[3]!, face[0]!, fromTop);
+    const b = mix(face[2]!, face[1]!, fromTop);
+    return `${face[0]!.join(',')} ${face[1]!.join(',')} ${b.join(',')} ${a.join(',')}`;
+  };
+  const topCenterX = topF.reduce((sum, p) => sum + p[0], 0) / topF.length;
+  const topCenterY = topF.reduce((sum, p) => sum + p[1], 0) / topF.length;
+  const parapetPts = topF
+    .map((p) => `${(topCenterX + (p[0] - topCenterX) * 0.78).toFixed(1)},${(topCenterY + (p[1] - topCenterY) * 0.78).toFixed(1)}`)
+    .join(' ');
+  const rw0 = isoToScreen(building.x + building.w, building.y + building.d * 0.22);
+  const rw1 = isoToScreen(building.x + building.w, building.y + building.d * 0.78);
+  const sideWindowPts = `${rw0.x.toFixed(1)},${(rw0.y - 30).toFixed(1)} ${rw1.x.toFixed(1)},${(rw1.y - 30).toFixed(1)} ${rw1.x.toFixed(1)},${(rw1.y - 42).toFixed(1)} ${rw0.x.toFixed(1)},${(rw0.y - 42).toFixed(1)}`;
+
   return (
     <g data-depth={poly.depth.toFixed(2)}>
       <polygon points={poly.shadow} fill={SHADOW} opacity="0.8" />
@@ -505,6 +546,19 @@ export function IsoBuilding({
 
       {building.kind !== 'wall' && (
         <>
+          {/* Brick plinth trim on both street faces */}
+          <polygon points={plinthPoly(leftF, 0.84)} fill={BRICK} stroke={INK} strokeWidth="1" />
+          <polygon points={plinthPoly(rightF, 0.84)} fill={BRICK_DARK} stroke={INK} strokeWidth="1" />
+          {/* Floor separator bands on taller houses */}
+          {building.h >= 46 && (
+            <>
+              <line x1={floorA[0]} y1={floorA[1]} x2={floorB[0]} y2={floorB[1]} stroke={INK} strokeWidth="1.2" opacity="0.28" />
+              <line x1={floorC[0]} y1={floorC[1]} x2={floorD[0]} y2={floorD[1]} stroke={INK} strokeWidth="1.2" opacity="0.28" />
+            </>
+          )}
+          {/* Roof parapet outline and side window */}
+          <polygon points={parapetPts} fill="none" stroke={INK} strokeWidth="1.2" opacity="0.25" />
+          <polygon points={sideWindowPts} fill={GLASS} stroke={INK} strokeWidth="1.2" />
           <polygon points={doorPts} fill={WOOD_DARK} stroke={INK} strokeWidth="1.2" />
           {Array.from({ length: cols }, (_, ci) => {
             const fx0 = 0.14 + (ci / cols) * 0.72;
