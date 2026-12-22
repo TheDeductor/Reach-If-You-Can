@@ -1,4 +1,5 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
+import { setRainAmbience } from '../audio/sfx';
 import { BARGAIN_MAX_TURNS } from '../game/bargain';
 import {
   CHAI_COST,
@@ -502,6 +503,11 @@ export function Game() {
     return !s.state.log.some((l) => l.text.includes('Took shelter from the sudden rain'));
   });
   const forcedRest = useGameStore((s) => s.state.forcedRestOccurred);
+
+  useEffect(() => {
+    setRainAmbience(rained);
+    return () => setRainAmbience(false);
+  }, [rained]);
 
   return (
     <div className="classic-ui relative h-screen max-h-screen overflow-hidden bg-cream text-ink p-3 flex flex-col gap-3">

@@ -1,3 +1,5 @@
+import { playEventSfx, playSfx, unlockAudio } from '../audio/sfx';
+import { stopSpeaking } from '../audio/tts';
 import { create } from 'zustand';
 import {
   requestDirector,
@@ -202,6 +204,9 @@ export const useGameStore = create<GameStore>((set, get) => {
     const prev = get().state;
     const seq = get().deltaSeq + 1;
     const delta = computeDelta(prev, next, seq);
+    if (!prev.forcedRestOccurred && next.forcedRestOccurred) {
+      playSfx('forced_rest');
+    }
     writeSave(next);
     set({
       state: next,
@@ -284,11 +289,17 @@ export const useGameStore = create<GameStore>((set, get) => {
     lastDelta: null,
     deltaSeq: 0,
 
-    setPhoneOpen: (open) => set({ phoneOpen: open }),
+    setPhoneOpen: (open) => {
+      unlockAudio();
+      playSfx(open ? 'phone_open' : 'popup_close');
+      set({ phoneOpen: open });
+    },
     clearGatePleaHint: () => set({ gatePleaHint: null }),
 
     startGame: () =>
       withLock(() => {
+        unlockAudio();
+        playSfx('click');
         const next = applyChoice(get().state, { type: 'START' });
         commit(next, {
           npcId: 'narrator',
@@ -300,6 +311,9 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     resetGame: () =>
       withLock(() => {
+        unlockAudio();
+        stopSpeaking();
+        playSfx('click');
         clearSave();
         const fresh = applyChoice(get().state, { type: 'RESTART', seed: makeSeed() });
         const toPack = applyChoice(fresh, { type: 'START' });
@@ -329,6 +343,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       withLock(() => {
         const next = applyChoice(get().state, { type: 'PICK_ITEM', item });
         if (next === get().state) return;
+        playSfx('pack_pick');
         commit(next, {
           npcId: 'narrator',
           line: '8:10 AM. Ghar se nikalne ka waqt — kaise jaoge college?',
@@ -342,6 +357,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         const prev = get().state;
         const next = applyChoice(prev, { type: 'USE_ITEM' });
         if (next === prev) return;
+        playSfx(prev.item === 'powerbank' ? 'charge' : 'energy_up');
         const line =
           prev.item === 'powerbank'
             ? 'Power bank laga diya! Phone battery +40%.'
@@ -354,6 +370,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         const prev = get().state;
         const next = applyChoice(prev, { type: 'CALL_ROHAN' });
         if (next === prev) return;
+        playSfx('phone_ring');
         commit(next, {
           npcId: 'rohan',
           line: getRohanCallFallback(),
@@ -367,6 +384,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       const prev = get().state;
       const next = applyChoice(prev, { type: 'USE_SAATHI' });
       if (next === prev) return;
+      playSfx('saathi_ping');
       const fallbackAdvice = getSaathiFallback(next);
 
       set({ saathiBusy: true, actionLock: true });
@@ -462,6 +480,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       if (transport === 'own') {
         const next = applyChoice(prev, { type: 'CHOOSE_TRANSPORT', transport });
         if (next === prev) return;
+        playSfx('auto_horn');
         commit(
           next,
           { npcId: 'raju', line: getRajuIntroLine(), mood: 'neutral', offline: false },
@@ -473,6 +492,11 @@ export const useGameStore = create<GameStore>((set, get) => {
       // Check feasibility before calling Director AI
       const dryRun = applyChoice(prev, { type: 'CHOOSE_TRANSPORT', transport });
       if (dryRun === prev) return;
+
+      if (transport === 'bus') playSfx('bus_horn');
+      else if (transport === 'bike') playSfx('bike_rev');
+      else if (transport === 'shared') playSfx('auto_horn');
+      else playSfx('footstep');
 
       set({ aiBusy: true, actionLock: true });
       commit(prev, {
@@ -490,6 +514,7 @@ export const useGameStore = create<GameStore>((set, get) => {
           nextEventId: dir.eventId,
         });
         if (next === prev || !next.eventId) return;
+        playEventSfx(next.eventId);
         commit(
           next,
           {
@@ -513,6 +538,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       const prev = get().state;
       const validation = validateOffer(rawOffer, prev.money);
       if (!validation.valid || validation.value === undefined) {
+        playSfx('error');
         set({ bargainHint: validation.hint ?? 'Enter a valid amount.' });
         return;
       }
@@ -594,6 +620,15 @@ export const useGameStore = create<GameStore>((set, get) => {
             ? { eventNarration: dirResult.narration, eventOffline: dirResult.offline }
             : undefined,
         );
+        if (dirResult) {
+          playSfx('cash');
+          playSfx('auto_horn', 0.85);
+          playEventSfx(dirResult.eventId);
+        } else if (evalRes.decision === 'annoyed') {
+          playSfx('error', 0.7);
+        } else {
+          playSfx('click');
+        }
       } finally {
         set({ aiBusy: false, actionLock: false });
       }
@@ -621,6 +656,9 @@ export const useGameStore = create<GameStore>((set, get) => {
           nextEventId: dir.eventId,
         });
         if (next === prev || !next.eventId) return;
+        playSfx('cash');
+        playSfx('auto_horn', 0.85);
+        playEventSfx(next.eventId);
         commit(
           next,
           {
@@ -641,6 +679,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         const prev = get().state;
         const next = applyChoice(prev, { type: 'BARGAIN_WALK_AWAY' });
         if (next === prev) return;
+        playSfx('footstep');
         commit(
           next,
           { npcId: 'raju', line: getRajuWalkAwayLine(), mood: 'annoyed', offline: false },
@@ -653,6 +692,10 @@ export const useGameStore = create<GameStore>((set, get) => {
         const prev = get().state;
         const next = applyChoice(prev, { type: 'CHOOSE_EVENT_OPTION', optionId });
         if (next === prev) return;
+        if (next.money < prev.money) playSfx('cash');
+        else if (optionId === 'check_map') playSfx('saathi_ping');
+        else if (optionId === 'footbridge' || optionId === 'push' || optionId === 'walk_gali') playSfx('footstep');
+        else playSfx('click');
         commit(next, {
           npcId: 'sharma',
           line: getChaiFallback('intro', next.eventId === 'sudden_rain'),
@@ -666,6 +709,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         const prev = get().state;
         const next = applyChoice(prev, { type: 'BUY_CHAI' });
         if (next === prev) return;
+        playSfx('chai_pour');
         commit(next, {
           npcId: 'sharma',
           line: getChaiFallback('bought', next.eventId === 'sudden_rain'),
@@ -679,6 +723,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         const prev = get().state;
         const next = applyChoice(prev, { type: 'ASK_SHARMA' });
         if (next === prev) return;
+        playSfx('shortcut_found');
         commit(next, {
           npcId: 'sharma',
           line: getChaiFallback('shortcut', next.eventId === 'sudden_rain'),
@@ -692,6 +737,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         const prev = get().state;
         const next = applyChoice(prev, { type: 'LEAVE_CHAI' });
         if (next === prev) return;
+        playSfx('footstep');
         commit(next, {
           npcId: 'kaka',
           line: getKakaFallback('intro'),
@@ -705,6 +751,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       const prev = get().state;
       const next = applyChoice(prev, { type: 'RESOLVE_KAKA', help });
       if (next === prev) return;
+      playSfx(help ? 'kaka_help' : 'kaka_ignore');
 
       const fbLine = getKakaFallback(help ? 'help' : 'ignore');
       set({ aiBusy: true, actionLock: true });
@@ -746,6 +793,12 @@ export const useGameStore = create<GameStore>((set, get) => {
         const next = applyChoice(prev, { type: 'RESOLVE_LAST_LEG', route });
         if (next === prev) return;
         const status = getGateStatus(next);
+        playSfx(route === 'shortcut' ? 'shortcut_found' : 'footstep');
+        if (status === 'on_time' || status === 'kaka_saves') {
+          playSfx('gate_open', 0.85);
+        } else if (status === 'too_late') {
+          playSfx('gate_lock', 0.9);
+        }
         commit(next, {
           npcId: 'yadav',
           line: getYadavFallback(status),
@@ -758,12 +811,14 @@ export const useGameStore = create<GameStore>((set, get) => {
       if (get().actionLock || get().aiBusy) return;
       const trimmed = plea.trim();
       if (trimmed.length === 0) {
+        playSfx('error');
         set({ gatePleaHint: 'Type a quick plea to Guard Yadav first.' });
         return;
       }
       const prev = get().state;
       const next = applyChoice(prev, { type: 'SUBMIT_GATE_PLEA', plea: trimmed });
       if (next === prev) return;
+      playSfx('gate_lock');
 
       const fbLine = getYadavFallback('plea_rejected');
       set({ aiBusy: true, actionLock: true, gatePleaHint: null });

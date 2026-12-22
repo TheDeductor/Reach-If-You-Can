@@ -1,4 +1,5 @@
 import { useGameStore } from '../store/gameStore';
+import { AudioControls } from './AudioToggle';
 import { NpcPortrait } from './NpcPortrait';
 
 export function Title() {
@@ -38,7 +39,7 @@ export function Title() {
           <span className="rounded-md border-2 border-ink/70 bg-[#F6F7F8] px-3 py-1">Battery 30%</span>
         </div>
 
-        <div className="mt-7 flex flex-col items-center gap-2.5">
+        <div className="mt-7 flex flex-col items-center gap-3">
           <button
             type="button"
             onClick={startGame}
@@ -46,6 +47,7 @@ export function Title() {
           >
             Start Race
           </button>
+          <AudioControls />
         </div>
       </section>
     </main>

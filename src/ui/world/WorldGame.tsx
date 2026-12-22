@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { playAmbientHonk, playSfx, setRainAmbience, unlockAudio } from '../../audio/sfx';
 import { getGateStatus } from '../../game/engine';
 import { GATE_CLOSE_MINUTES, TransportId, formatTime } from '../../game/state';
 import { useGameStore } from '../../store/gameStore';
@@ -414,6 +415,33 @@ export function WorldGame() {
   const [displayMinutes, setDisplayMinutes] = useState<number>(state.minutes);
   const [showRestToast, setShowRestToast] = useState(false);
   const prevForcedRestRef = useRef(state.forcedRestOccurred);
+  const prevTrainPassingRef = useRef(false);
+  const prevPopupOpenRef = useRef(false);
+
+  // Keep rain ambience synced with active pouring rain (stops on shelter / exit / unmount).
+  useEffect(() => {
+    setRainAmbience(showActiveRain);
+    return () => setRainAmbience(false);
+  }, [showActiveRain]);
+
+  // Subtle paper ticket sound when opening or closing the interaction modal.
+  useEffect(() => {
+    if (prevPopupOpenRef.current !== popupOpen) {
+      prevPopupOpenRef.current = popupOpen;
+      playSfx(popupOpen ? 'popup_open' : 'popup_close');
+    }
+  }, [popupOpen]);
+
+  // Unlock Web Audio on first user interaction anywhere in the 2.5D viewport.
+  useEffect(() => {
+    const unlock = () => unlockAudio();
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
 
   useEffect(() => {
     if (!prevForcedRestRef.current && state.forcedRestOccurred) {
@@ -835,6 +863,7 @@ export function WorldGame() {
           textEl.textContent = list[st.msg % list.length]!;
           st.msg += 1;
           st.nextMsgAt = nowMs + 1000;
+          if (key === 'auto') playAmbientHonk();
         }
         // Wait and complain first, then squeeze around the player.
         if (nowMs - st.blockedSince > 1700 && st.sideTarget === 0) {
@@ -901,8 +930,13 @@ export function WorldGame() {
       if (gateClosed !== railClosedRef.current) {
         railClosedRef.current = gateClosed;
         setRailClosed(gateClosed);
+        if (gateClosed) playSfx('crossing_bell', 0.55);
       }
       const trainPassing = trainClock >= TRAIN_ARRIVE_AT && trainClock < TRAIN_CLEAR_AT;
+      if (trainPassing && !prevTrainPassingRef.current) {
+        playSfx('train_horn', 0.45);
+      }
+      prevTrainPassingRef.current = trainPassing;
       const trainWaiting = trainPassing && playerOnTracks;
       if (trainRef.current) {
         if (trainPassing) {
@@ -1037,6 +1071,7 @@ export function WorldGame() {
           }
         }
         applyActorDom(playerRef.current, playerFlipRef.current, playerPosRef.current, moving);
+        if (moving) playSfx('footstep', 0.6);
       } else {
         applyActorDom(playerRef.current, playerFlipRef.current, playerPosRef.current, false);
       }
