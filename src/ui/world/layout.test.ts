@@ -61,3 +61,4 @@ describe('2.5D world geometric integrity', () => {
     expect(WORLD_PROPS.length).toBeGreaterThan(20);
   });
 });
+

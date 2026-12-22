@@ -207,3 +207,4 @@ export function AssetGallery() {
     </main>
   );
 }
+
