@@ -6,6 +6,7 @@ interface PackOption {
   title: string;
   effect: string;
   note: string;
+  stamp: string;
   accent: string;
 }
 
@@ -15,20 +16,23 @@ const PACK_OPTIONS: readonly PackOption[] = [
     title: 'Power Bank',
     effect: '+40% Battery (use once)',
     note: 'Keeps phone maps, Rohan call, and Saathi alive.',
-    accent: 'bg-auto-yellow/30',
+    stamp: 'ITEM 01',
+    accent: 'bg-auto-yellow/25',
   },
   {
     id: 'tiffin',
     title: 'Mom’s Tiffin',
     effect: '+25 Energy (use once)',
     note: 'Saves you from slowing down under 25 energy.',
-    accent: 'bg-auto-green/20',
+    stamp: 'ITEM 02',
+    accent: 'bg-auto-green/15',
   },
   {
     id: 'cash',
     title: 'Extra ₹100 Note',
     effect: 'Start with ₹250 right now',
     note: 'Easier bargaining, auto ride, or emergency petrol.',
+    stamp: 'ITEM 03',
     accent: 'bg-brick/15',
   },
 ];
@@ -41,7 +45,7 @@ export function Pack() {
     <main className="min-h-screen bg-cream text-ink flex items-center justify-center p-6">
       <section className="w-full max-w-4xl">
         <header className="text-center mb-6">
-          <p className="inline-block rounded-full border border-ink bg-auto-yellow px-3 py-1 text-xs font-semibold uppercase tracking-widest">
+          <p className="inline-block rounded-full border-2 border-ink bg-auto-yellow px-3.5 py-1 text-xs font-extrabold uppercase tracking-widest">
             8:10 AM · At Home
           </p>
           <h1 className="mt-3 text-4xl font-extrabold">Pack ONE thing in your bag</h1>
@@ -57,16 +61,19 @@ export function Pack() {
               type="button"
               disabled={actionLock}
               onClick={() => pickItem(opt.id)}
-              className={`group text-left rounded-2xl border-2 border-ink ${opt.accent} p-6 shadow-[4px_4px_0_#222831] transition hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#222831] disabled:opacity-60 cursor-pointer flex flex-col justify-between min-h-[200px]`}
+              className={`bus-ticket bus-ticket-on-cream group text-left rounded-xl ${opt.accent} p-5 disabled:opacity-60 cursor-pointer flex flex-col justify-between min-h-[210px]`}
             >
               <div>
-                <h2 className="text-2xl font-bold text-ink">{opt.title}</h2>
-                <p className="mt-2 inline-block rounded-md border border-ink/40 bg-white/80 px-2.5 py-1 text-xs font-bold text-brick">
+                <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-ink/55">
+                  {opt.stamp}
+                </p>
+                <h2 className="mt-1 text-2xl font-extrabold text-ink">{opt.title}</h2>
+                <p className="mt-2 inline-block rounded-md border border-ink/40 bg-white/90 px-2.5 py-1 text-xs font-bold text-brick">
                   {opt.effect}
                 </p>
                 <p className="mt-3 text-sm text-ink/80 leading-relaxed">{opt.note}</p>
               </div>
-              <span className="mt-5 inline-flex items-center justify-center rounded-lg border border-ink bg-ink px-4 py-2 text-sm font-semibold text-cream group-hover:bg-auto-green transition">
+              <span className="mt-5 inline-flex items-center justify-center rounded-lg border-2 border-ink bg-ink px-4 py-2 text-sm font-bold text-cream group-hover:bg-auto-green transition">
                 Pack this
               </span>
             </button>
@@ -76,4 +83,3 @@ export function Pack() {
     </main>
   );
 }
-

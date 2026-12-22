@@ -15,12 +15,13 @@
     font-family: var(--font-sans);
     background-color: var(--color-cream);
     color: var(--color-ink);
-    background-image:
-      radial-gradient(rgba(34, 40, 49, 0.04) 1px, transparent 1px);
+    background-image: radial-gradient(rgba(34, 40, 49, 0.04) 1px, transparent 1px);
     background-size: 18px 18px;
   }
 
-  h1, h2, h3 {
+  h1,
+  h2,
+  h3 {
     font-family: var(--font-display);
   }
 }
@@ -63,19 +64,36 @@
   right: -9px;
 }
 
+.bus-ticket-on-cream::before,
+.bus-ticket-on-cream::after {
+  background: var(--color-cream);
+}
+
 .bus-ticket-stub {
   border-left: 2px dashed rgba(34, 40, 49, 0.45);
 }
 
 /* Resource gain/loss flashes */
 @keyframes flashGain {
-  0% { background-color: rgba(31, 122, 77, 0.35); transform: scale(1.04); }
-  100% { background-color: var(--color-cream); transform: scale(1); }
+  0% {
+    background-color: rgba(31, 122, 77, 0.35);
+    transform: scale(1.04);
+  }
+  100% {
+    background-color: var(--color-cream);
+    transform: scale(1);
+  }
 }
 
 @keyframes flashLoss {
-  0% { background-color: rgba(181, 71, 47, 0.35); transform: scale(1.04); }
-  100% { background-color: var(--color-cream); transform: scale(1); }
+  0% {
+    background-color: rgba(181, 71, 47, 0.35);
+    transform: scale(1.04);
+  }
+  100% {
+    background-color: var(--color-cream);
+    transform: scale(1);
+  }
 }
 
 .flash-gain {
@@ -88,9 +106,18 @@
 
 /* Rubber stamp slam on ending exam slip */
 @keyframes stampSlam {
-  0% { transform: scale(1.8) rotate(-14deg); opacity: 0; }
-  65% { transform: scale(0.95) rotate(-5deg); opacity: 1; }
-  100% { transform: scale(1) rotate(-6deg); opacity: 0.94; }
+  0% {
+    transform: scale(1.8) rotate(-14deg);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(0.95) rotate(-5deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(-6deg);
+    opacity: 0.94;
+  }
 }
 
 .exam-stamp {
@@ -100,8 +127,13 @@
 
 /* Subtle clock tick */
 @keyframes clockPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
 }
 
 .clock-tick {
@@ -110,8 +142,12 @@
 
 /* Subtle diagonal rain overlay when sudden_rain event is active */
 @keyframes rainFall {
-  0% { background-position: 0 0, 20px 10px; }
-  100% { background-position: -60px 180px, -40px 210px; }
+  0% {
+    background-position: 0 0, 20px 10px;
+  }
+  100% {
+    background-position: -60px 180px, -40px 210px;
+  }
 }
 
 .rain-overlay {
