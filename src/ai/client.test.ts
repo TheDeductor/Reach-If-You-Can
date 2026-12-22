@@ -122,7 +122,7 @@ describe('director, saathi, and report AI clients (mocked)', () => {
       memory: [] as const,
       eligibleEvents: [
         { id: 'bus_breakdown' as const, description: 'Engine smoke' },
-        { id: 'baraat_jam' as const, description: 'Band music' },
+        { id: 'crossing_jam' as const, description: 'Phatak closed queue' },
       ],
     };
     const fb = { eventId: 'bus_breakdown' as const, narration: 'Fallback clue.' };
@@ -132,14 +132,14 @@ describe('director, saathi, and report AI clients (mocked)', () => {
         JSON.stringify({
           ok: true,
           fallback: false,
-          data: { eventId: 'baraat_jam', narration: 'Dhol baj raha hai aage!' },
+          data: { eventId: 'crossing_jam', narration: 'Phatak band hai, aage lambi line!' },
         }),
         { status: 200 },
       ),
     );
     const okRes = await requestDirector(dirCtx, fb, validFetch);
     expect(okRes.offline).toBe(false);
-    expect(okRes.data.eventId).toBe('baraat_jam');
+    expect(okRes.data.eventId).toBe('crossing_jam');
 
     const badFetch = vi.fn<typeof fetch>(async () =>
       new Response(

@@ -1,4 +1,5 @@
 import {
+  BARGAIN_MIN_FLOOR,
   BARGAIN_WALK_AWAY_MINUTES,
   applyBargainTone,
   evaluateOffer,
@@ -112,6 +113,13 @@ export function getAvailableTransports(state: GameState): TransportOptionView[] 
     if (spec.id === 'own' && state.bargainWalkedAway) {
       return { ...spec, disabled: true, reason: 'You walked away from Raju' };
     }
+    if (spec.id === 'own' && state.money < BARGAIN_MIN_FLOOR) {
+      return {
+        ...spec,
+        disabled: true,
+        reason: `Need at least ₹${BARGAIN_MIN_FLOOR} to start a bargain (you have ₹${state.money})`,
+      };
+    }
     if (spec.id === 'bike') {
       if (state.money < spec.moneyCost) {
         return { ...spec, disabled: true, reason: `Need ₹${spec.moneyCost} for fuel` };
@@ -139,7 +147,7 @@ export function getTransportSummary(state: GameState): Array<{
   return getAvailableTransports(state).map((t) => ({
     id: t.id,
     label: t.label,
-    rupees: t.id === 'own' ? '₹110-₹180 (bargain)' : `₹${t.moneyCost}`,
+    rupees: t.id === 'own' ? `₹${BARGAIN_MIN_FLOOR}-₹180 (bargain)` : `₹${t.moneyCost}`,
     minutes: t.isWalking && state.energy < 25 ? Math.ceil(t.minutes * 1.5) : t.minutes,
     energyCost: Math.abs(t.energyDelta),
     available: !t.disabled,
@@ -303,9 +311,7 @@ export function applyChoice(state: GameState, choice: Choice): GameState {
       if (
         state.rohanCalled ||
         state.battery < ROHAN_CALL_BATTERY_COST ||
-        state.phase === 'title' ||
-        state.phase === 'pack' ||
-        state.phase === 'ending'
+        (state.phase !== 'transport' && state.phase !== 'bargain')
       ) {
         return state;
       }
@@ -637,7 +643,7 @@ export function applyChoice(state: GameState, choice: Choice): GameState {
       if (state.phase !== 'gate' || getGateStatus(state) !== 'needs_plea') {
         return state;
       }
-      const trimmed = choice.plea.trim().slice(0, 200);
+      const trimmed = choice.plea.replace(/\s+/g, ' ').trim().slice(0, 200);
       return {
         ...state,
         gatePleaUsed: true,

@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { playAmbientHonk, playSfx, setRainAmbience, unlockAudio } from '../../audio/sfx';
+import { getGateStatus } from '../../game/engine';
 import { GATE_CLOSE_MINUTES, TransportId, formatTime } from '../../game/state';
 import { useGameStore } from '../../store/gameStore';
 import { Dialogue } from '../Dialogue';
@@ -33,7 +35,14 @@ import {
   roadProgressAlongMain,
 } from './layout';
 import type { FlavorDistrictSpec } from './layout';
-import { BaraatLights, ChaiSteam, RainPuddles, getSkyColors } from './LifeLayer';
+import {
+  ChaiSteam,
+  CrossingQueueWarning,
+  EventGroundProps,
+  RailFootbridge,
+  RainPuddles,
+  getSkyColors,
+} from './LifeLayer';
 import {
   BRICK,
   BRICK_LIGHT,
@@ -138,11 +147,33 @@ interface TravelState {
   vehicle: TransportId;
 }
 
+function hudDeltaClass(delta: number | undefined): string {
+  if (!delta) return '';
+  return delta > 0 ? 'flash-gain flash-on-white' : 'flash-loss flash-on-white';
+}
+
 /** One row of 10 pips for the HUD Energy / Battery readouts. */
-function PipRow({ label, value, tone }: { label: string; value: number; tone: string }) {
+function PipRow({
+  label,
+  value,
+  tone,
+  flashClass,
+  flashKey,
+}: {
+  label: string;
+  value: number;
+  tone: string;
+  flashClass?: string;
+  flashKey?: string;
+}) {
   const filled = Math.round(Math.max(0, Math.min(100, value)) / 10);
   return (
-    <div className="flex items-center gap-1.5" role="group" aria-label={`${label} ${value}%`}>
+    <div
+      key={flashKey}
+      className={`flex items-center gap-1.5 rounded px-1 -mx-1 py-0.5 ${flashClass ?? ''}`}
+      role="group"
+      aria-label={`${label} ${value}%`}
+    >
       <span className="w-[40px] text-[8.5px] font-bold uppercase tracking-wide text-ink/60 leading-none">
         {label}
       </span>
@@ -349,6 +380,7 @@ function RailGate({ closed }: { closed: boolean }) {
 
 export function WorldGame() {
   const state = useGameStore((s) => s.state);
+  const lastDelta = useGameStore((s) => s.lastDelta);
   const phoneOpen = useGameStore((s) => s.phoneOpen);
   const setPhoneOpen = useGameStore((s) => s.setPhoneOpen);
   const useItem = useGameStore((s) => s.useItem);
@@ -359,13 +391,67 @@ export function WorldGame() {
   const activeBlocker = getActivePhaseBlocker(state.phase);
   const knowsShortcut = state.memory.includes('asked_sharma');
   const rained = state.eventId === 'sudden_rain';
-  const baraat = state.eventId === 'baraat_jam';
+  const waitedOutRain = state.log.some((l) =>
+    l.text.includes('Took shelter from the sudden rain'),
+  );
+  const showActiveRain = rained && !waitedOutRain;
+  const crossingJam = state.eventId === 'crossing_jam';
+  const tookFootbridge = state.log.some((l) => l.text.toLowerCase().includes('footbridge'));
+  const showEventGroundProps = state.phase === 'event' && state.eventId !== null;
+  const showRailFootbridge = state.eventId === 'rail_crossing';
+  const gateStatus = state.phase === 'gate' ? getGateStatus(state) : null;
+  const gateVisualState: 'closed' | 'open' | 'locked' =
+    gateStatus === 'on_time' || gateStatus === 'kaka_saves'
+      ? 'open'
+      : gateStatus === 'plea_rejected' || gateStatus === 'too_late'
+        ? 'locked'
+        : 'closed';
+  const deltaSeq = lastDelta?.seq ?? 0;
 
   const [popupOpen, setPopupOpen] = useState(false);
   const [nearObjective, setNearObjective] = useState(true);
   const [isAutoWalking, setIsAutoWalking] = useState(false);
   const [travelVehicle, setTravelVehicle] = useState<TransportId | null>(null);
   const [displayMinutes, setDisplayMinutes] = useState<number>(state.minutes);
+  const [showRestToast, setShowRestToast] = useState(false);
+  const prevForcedRestRef = useRef(state.forcedRestOccurred);
+  const prevTrainPassingRef = useRef(false);
+  const prevPopupOpenRef = useRef(false);
+
+  // Keep rain ambience synced with active pouring rain (stops on shelter / exit / unmount).
+  useEffect(() => {
+    setRainAmbience(showActiveRain);
+    return () => setRainAmbience(false);
+  }, [showActiveRain]);
+
+  // Subtle paper ticket sound when opening or closing the interaction modal.
+  useEffect(() => {
+    if (prevPopupOpenRef.current !== popupOpen) {
+      prevPopupOpenRef.current = popupOpen;
+      playSfx(popupOpen ? 'popup_open' : 'popup_close');
+    }
+  }, [popupOpen]);
+
+  // Unlock Web Audio on first user interaction anywhere in the 2.5D viewport.
+  useEffect(() => {
+    const unlock = () => unlockAudio();
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!prevForcedRestRef.current && state.forcedRestOccurred) {
+      setShowRestToast(true);
+    }
+    if (!state.forcedRestOccurred) {
+      setShowRestToast(false);
+    }
+    prevForcedRestRef.current = state.forcedRestOccurred;
+  }, [state.forcedRestOccurred]);
 
   // Refs updated at 60 FPS inside rAF — zero React re-renders per frame
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -777,6 +863,7 @@ export function WorldGame() {
           textEl.textContent = list[st.msg % list.length]!;
           st.msg += 1;
           st.nextMsgAt = nowMs + 1000;
+          if (key === 'auto') playAmbientHonk();
         }
         // Wait and complain first, then squeeze around the player.
         if (nowMs - st.blockedSince > 1700 && st.sideTarget === 0) {
@@ -843,8 +930,13 @@ export function WorldGame() {
       if (gateClosed !== railClosedRef.current) {
         railClosedRef.current = gateClosed;
         setRailClosed(gateClosed);
+        if (gateClosed) playSfx('crossing_bell', 0.55);
       }
       const trainPassing = trainClock >= TRAIN_ARRIVE_AT && trainClock < TRAIN_CLEAR_AT;
+      if (trainPassing && !prevTrainPassingRef.current) {
+        playSfx('train_horn', 0.45);
+      }
+      prevTrainPassingRef.current = trainPassing;
       const trainWaiting = trainPassing && playerOnTracks;
       if (trainRef.current) {
         if (trainPassing) {
@@ -979,6 +1071,7 @@ export function WorldGame() {
           }
         }
         applyActorDom(playerRef.current, playerFlipRef.current, playerPosRef.current, moving);
+        if (moving) playSfx('footstep', 0.6);
       } else {
         applyActorDom(playerRef.current, playerFlipRef.current, playerPosRef.current, false);
       }
@@ -1274,6 +1367,7 @@ export function WorldGame() {
                 x={prop.x}
                 y={prop.y}
                 color={prop.color}
+                gateState={prop.kind === 'college_arch' ? gateVisualState : undefined}
               />
             ))}
 
@@ -1290,6 +1384,9 @@ export function WorldGame() {
             ))}
 
             {activeBlocker && <PhaseBlocker blocker={activeBlocker} />}
+
+            {/* Dynamic SVG prop for the active complication at the event stop */}
+            {showEventGroundProps && state.eventId && <EventGroundProps eventId={state.eventId} />}
 
             {/* Ambient traffic with honk/abuse bubbles (updated via rAF) */}
             <g ref={ambientAutoRef} data-depth="10">
@@ -1365,15 +1462,27 @@ export function WorldGame() {
             ))}
           </g>
 
-          {/* Life overlays (chai steam, baraat string lights) */}
+          {/* Life overlays (chai steam, overhead footbridge, railway crossing warning) */}
+          {showRailFootbridge && <RailFootbridge used={tookFootbridge} />}
           <ChaiSteam />
-          {baraat && <BaraatLights />}
+          {crossingJam && <CrossingQueueWarning />}
         </g>
       </svg>
 
-      {/* Screen-wide subtle rain streaks during sudden_rain */}
-      {rained && (
+      {/* Screen-wide subtle rain streaks while rain is actively pouring */}
+      {showActiveRain && (
         <div className="rain-overlay fixed inset-0 pointer-events-none opacity-30 z-10" />
+      )}
+
+      {/* Visible toast when energy hit 0 and forced rest triggered (+10 min, +20 energy) */}
+      {showRestToast && (
+        <button
+          type="button"
+          onClick={() => setShowRestToast(false)}
+          className="fixed left-1/2 top-4 -translate-x-1/2 z-30 rounded-xl border-2 border-ink bg-brick px-4 py-2 text-xs font-extrabold text-cream shadow-[3px_3px_0_#222831] cursor-pointer"
+        >
+          Exhausted! Forced rest taken: +10 min, +20 energy (tap to dismiss)
+        </button>
       )}
 
       {/* Time pressure: subtle amber/brick edge vignette as 9:30 nears */}
@@ -1402,7 +1511,12 @@ export function WorldGame() {
       {/* Top-Left White Torn-Ticket Status Strip */}
       <div className="absolute left-3 top-3 z-20 flex flex-col gap-2 max-w-[360px]">
         <div className="rounded-xl border-2 border-ink bg-white px-3 py-2 shadow-[3px_3px_0_#222831] flex items-stretch gap-3">
-          <div className="flex flex-col justify-center">
+          <div
+            key={`hud-clock-${deltaSeq}`}
+            className={`flex flex-col justify-center rounded-md px-1 -mx-1 ${
+              lastDelta?.minutes ? 'flash-loss flash-on-white' : ''
+            }`}
+          >
             <p className="text-[9px] font-bold uppercase tracking-wider text-ink/55 leading-none">
               {travelVehicle ? 'Travelling...' : 'Clock'}
             </p>
@@ -1414,23 +1528,32 @@ export function WorldGame() {
             </p>
           </div>
           <div className="w-[1.5px] bg-ink/15 my-1" />
-          <div className="flex flex-col justify-center min-w-[52px]">
+          <div
+            key={`hud-cash-${deltaSeq}`}
+            className={`flex flex-col justify-center min-w-[52px] rounded-md px-1 -mx-1 ${hudDeltaClass(
+              lastDelta?.money,
+            )}`}
+          >
             <p className="text-[9px] font-bold uppercase tracking-wider text-ink/55 leading-none">Cash</p>
             <p className={`text-xl font-extrabold leading-tight tabular-nums ${state.money < 30 ? 'text-brick' : ''}`}>
               ₹{state.money}
             </p>
           </div>
           <div className="w-[1.5px] bg-ink/15 my-1" />
-          <div className="flex flex-col justify-center gap-1.5 flex-1 min-w-0">
+          <div className="flex flex-col justify-center gap-1 flex-1 min-w-0">
             <PipRow
               label="Energy"
               value={state.energy}
               tone={isTired ? 'bg-brick' : state.energy < 50 ? 'bg-auto-yellow' : 'bg-auto-green'}
+              flashKey={`hud-energy-${deltaSeq}`}
+              flashClass={hudDeltaClass(lastDelta?.energy)}
             />
             <PipRow
               label="Battery"
               value={state.battery}
               tone={state.battery <= 10 ? 'bg-brick' : 'bg-auto-green'}
+              flashKey={`hud-battery-${deltaSeq}`}
+              flashClass={hudDeltaClass(lastDelta?.battery)}
             />
             {isTired && (
               <p className="text-[9px] font-bold leading-none text-brick">Thak gaye! Walking is slower.</p>

@@ -1,3 +1,5 @@
+import { playEventSfx, playSfx, unlockAudio } from '../audio/sfx';
+import { stopSpeaking } from '../audio/tts';
 import { create } from 'zustand';
 import {
   requestDirector,
@@ -60,7 +62,7 @@ function getInitialDialogue(state: GameState): DialogueState {
       npcId: 'raju',
       line: getRajuIntroLine(),
       mood: state.bargain.turn >= 2 ? 'annoyed' : 'neutral',
-      offline: true,
+      offline: false,
     };
   }
   if (state.phase === 'chai') {
@@ -68,7 +70,7 @@ function getInitialDialogue(state: GameState): DialogueState {
       npcId: 'sharma',
       line: getChaiFallback('intro', state.eventId === 'sudden_rain'),
       mood: 'happy',
-      offline: true,
+      offline: false,
     };
   }
   if (state.phase === 'kaka') {
@@ -76,7 +78,7 @@ function getInitialDialogue(state: GameState): DialogueState {
       npcId: 'kaka',
       line: getKakaFallback('intro'),
       mood: 'worried',
-      offline: true,
+      offline: false,
     };
   }
   if (state.phase === 'gate') {
@@ -85,7 +87,7 @@ function getInitialDialogue(state: GameState): DialogueState {
       npcId: 'yadav',
       line: getYadavFallback(status),
       mood: status === 'on_time' || status === 'kaka_saves' ? 'happy' : 'strict',
-      offline: true,
+      offline: false,
     };
   }
   if (state.phase === 'transport') {
@@ -93,7 +95,7 @@ function getInitialDialogue(state: GameState): DialogueState {
       npcId: 'narrator',
       line: `${formatTime(state.minutes)}. Ghar se nikalne ka waqt — kaise jaoge college?`,
       mood: 'neutral',
-      offline: true,
+      offline: false,
     };
   }
   if (state.phase === 'lastLeg') {
@@ -104,14 +106,14 @@ function getInitialDialogue(state: GameState): DialogueState {
         ? `${formatTime(state.minutes)}. Sharma ji ki gali khuli hai — gate tak ka aakhri dash!`
         : `${formatTime(state.minutes)}. Gate band hone se pehle aakhri dash!`,
       mood: 'worried',
-      offline: true,
+      offline: false,
     };
   }
   return {
     npcId: 'narrator',
     line: '8:10 AM. Alarm snooze karna bhaari pad gaya. Choose wisely!',
     mood: 'worried',
-    offline: true,
+    offline: false,
   };
 }
 
@@ -150,6 +152,7 @@ interface GameStore {
   eventNarration: string | null;
   eventOffline: boolean;
   bargainHint: string | null;
+  gatePleaHint: string | null;
   saathiAdvice: string | null;
   saathiOffline: boolean;
   endingReport: ReportResult | null;
@@ -158,6 +161,7 @@ interface GameStore {
   deltaSeq: number;
 
   setPhoneOpen: (open: boolean) => void;
+  clearGatePleaHint: () => void;
   startGame: () => void;
   resetGame: () => void;
   pickItem: (item: PackItem) => void;
@@ -186,6 +190,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       Pick<
         GameStore,
         | 'bargainHint'
+        | 'gatePleaHint'
         | 'saathiAdvice'
         | 'saathiOffline'
         | 'endingReport'
@@ -199,6 +204,9 @@ export const useGameStore = create<GameStore>((set, get) => {
     const prev = get().state;
     const seq = get().deltaSeq + 1;
     const delta = computeDelta(prev, next, seq);
+    if (!prev.forcedRestOccurred && next.forcedRestOccurred) {
+      playSfx('forced_rest');
+    }
     writeSave(next);
     set({
       state: next,
@@ -268,33 +276,44 @@ export const useGameStore = create<GameStore>((set, get) => {
       initialState.phase === 'event' && initialState.eventId
         ? getEventFallbackNarration(initialState.eventId, initialState.memory)
         : null,
-    eventOffline: true,
+    eventOffline: initialState.phase === 'event' && initialState.eventId !== null,
     bargainHint: null,
+    gatePleaHint: null,
     saathiAdvice: null,
-    saathiOffline: true,
+    saathiOffline: false,
     endingReport:
       initialState.phase === 'ending' && initialState.endingId
         ? getReportFallback(initialState, initialState.endingId)
         : null,
-    endingReportOffline: true,
+    endingReportOffline: initialState.phase === 'ending' && initialState.endingId !== null,
     lastDelta: null,
     deltaSeq: 0,
 
-    setPhoneOpen: (open) => set({ phoneOpen: open }),
+    setPhoneOpen: (open) => {
+      unlockAudio();
+      playSfx(open ? 'phone_open' : 'popup_close');
+      set({ phoneOpen: open });
+    },
+    clearGatePleaHint: () => set({ gatePleaHint: null }),
 
     startGame: () =>
       withLock(() => {
+        unlockAudio();
+        playSfx('click');
         const next = applyChoice(get().state, { type: 'START' });
         commit(next, {
           npcId: 'narrator',
           line: 'Ek cheez bag mein daal lo — baaki sab raste pe dekha jayega.',
           mood: 'neutral',
-          offline: true,
+          offline: false,
         });
       }),
 
     resetGame: () =>
       withLock(() => {
+        unlockAudio();
+        stopSpeaking();
+        playSfx('click');
         clearSave();
         const fresh = applyChoice(get().state, { type: 'RESTART', seed: makeSeed() });
         const toPack = applyChoice(fresh, { type: 'START' });
@@ -304,15 +323,18 @@ export const useGameStore = create<GameStore>((set, get) => {
             npcId: 'narrator',
             line: 'Naya din, wahi rush! Ek cheez bag mein daalo.',
             mood: 'worried',
-            offline: true,
+            offline: false,
           },
           {
             phoneOpen: false,
             bargainHint: null,
+            gatePleaHint: null,
             saathiAdvice: null,
+            saathiOffline: false,
             endingReport: null,
+            endingReportOffline: false,
             eventNarration: null,
-            eventOffline: true,
+            eventOffline: false,
           },
         );
       }),
@@ -321,11 +343,12 @@ export const useGameStore = create<GameStore>((set, get) => {
       withLock(() => {
         const next = applyChoice(get().state, { type: 'PICK_ITEM', item });
         if (next === get().state) return;
+        playSfx('pack_pick');
         commit(next, {
           npcId: 'narrator',
           line: '8:10 AM. Ghar se nikalne ka waqt — kaise jaoge college?',
           mood: 'neutral',
-          offline: true,
+          offline: false,
         });
       }),
 
@@ -334,11 +357,12 @@ export const useGameStore = create<GameStore>((set, get) => {
         const prev = get().state;
         const next = applyChoice(prev, { type: 'USE_ITEM' });
         if (next === prev) return;
+        playSfx(prev.item === 'powerbank' ? 'charge' : 'energy_up');
         const line =
           prev.item === 'powerbank'
             ? 'Power bank laga diya! Phone battery +40%.'
             : 'Tiffin kha liya! Energy +25.';
-        commit(next, { npcId: 'narrator', line, mood: 'happy', offline: true });
+        commit(next, { npcId: 'narrator', line, mood: 'happy', offline: false });
       }),
 
     callRohan: () =>
@@ -346,11 +370,12 @@ export const useGameStore = create<GameStore>((set, get) => {
         const prev = get().state;
         const next = applyChoice(prev, { type: 'CALL_ROHAN' });
         if (next === prev) return;
+        playSfx('phone_ring');
         commit(next, {
           npcId: 'rohan',
           line: getRohanCallFallback(),
           mood: 'happy',
-          offline: true,
+          offline: false,
         });
       }),
 
@@ -359,6 +384,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       const prev = get().state;
       const next = applyChoice(prev, { type: 'USE_SAATHI' });
       if (next === prev) return;
+      playSfx('saathi_ping');
       const fallbackAdvice = getSaathiFallback(next);
 
       set({ saathiBusy: true, actionLock: true });
@@ -377,16 +403,64 @@ export const useGameStore = create<GameStore>((set, get) => {
             energy: next.energy,
             battery: next.battery,
             phase: next.phase,
-            routes:
-              next.phase === 'transport'
-                ? getTransportSummary(next).map((r) => ({
-                    label: r.label,
-                    rupees: r.rupees,
-                    minutes: r.minutes,
-                    energyCost: r.energyCost,
-                    available: r.available,
-                  }))
-                : [],
+            routes: (() => {
+              if (next.phase === 'transport') {
+                return getTransportSummary(next).map((r) => ({
+                  label: r.label,
+                  rupees: r.rupees,
+                  minutes: r.minutes,
+                  energyCost: r.energyCost,
+                  available: r.available,
+                }));
+              }
+              if (next.phase === 'chai') {
+                return [
+                  {
+                    label: 'Chai + Bun (+15 energy)',
+                    rupees: '₹15',
+                    minutes: 5,
+                    energyCost: 0,
+                    available: !next.chaiBought && next.money >= 15,
+                  },
+                  {
+                    label: 'Ask Sharma ji for shortcut',
+                    rupees: '₹0',
+                    minutes: 2,
+                    energyCost: 0,
+                    available: !next.memory.includes('asked_sharma'),
+                  },
+                  {
+                    label: 'Continue without stopping',
+                    rupees: '₹0',
+                    minutes: 0,
+                    energyCost: 0,
+                    available: true,
+                  },
+                ];
+              }
+              if (next.phase === 'lastLeg') {
+                const tired = next.energy < 25;
+                const rained = next.eventId === 'sudden_rain';
+                const scBase = rained ? 8 : 5;
+                return [
+                  {
+                    label: 'Main Road',
+                    rupees: '₹0',
+                    minutes: tired ? 15 : 10,
+                    energyCost: 10,
+                    available: true,
+                  },
+                  {
+                    label: rained ? 'Shortcut (muddy)' : 'Shortcut gali',
+                    rupees: '₹0',
+                    minutes: tired ? Math.ceil(scBase * 1.5) : scBase,
+                    energyCost: rained ? 15 : 8,
+                    available: next.memory.includes('asked_sharma'),
+                  },
+                ];
+              }
+              return [];
+            })(),
           },
           { advice: fallbackAdvice },
         );
@@ -406,9 +480,10 @@ export const useGameStore = create<GameStore>((set, get) => {
       if (transport === 'own') {
         const next = applyChoice(prev, { type: 'CHOOSE_TRANSPORT', transport });
         if (next === prev) return;
+        playSfx('auto_horn');
         commit(
           next,
-          { npcId: 'raju', line: getRajuIntroLine(), mood: 'neutral', offline: true },
+          { npcId: 'raju', line: getRajuIntroLine(), mood: 'neutral', offline: false },
           { bargainHint: null },
         );
         return;
@@ -417,6 +492,11 @@ export const useGameStore = create<GameStore>((set, get) => {
       // Check feasibility before calling Director AI
       const dryRun = applyChoice(prev, { type: 'CHOOSE_TRANSPORT', transport });
       if (dryRun === prev) return;
+
+      if (transport === 'bus') playSfx('bus_horn');
+      else if (transport === 'bike') playSfx('bike_rev');
+      else if (transport === 'shared') playSfx('auto_horn');
+      else playSfx('footstep');
 
       set({ aiBusy: true, actionLock: true });
       commit(prev, {
@@ -427,13 +507,14 @@ export const useGameStore = create<GameStore>((set, get) => {
       });
 
       try {
-        const dir = await askDirectorForTransport(prev, transport);
+        const dir = await askDirectorForTransport(dryRun, transport);
         const next = applyChoice(prev, {
           type: 'CHOOSE_TRANSPORT',
           transport,
           nextEventId: dir.eventId,
         });
         if (next === prev || !next.eventId) return;
+        playEventSfx(next.eventId);
         commit(
           next,
           {
@@ -457,6 +538,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       const prev = get().state;
       const validation = validateOffer(rawOffer, prev.money);
       if (!validation.valid || validation.value === undefined) {
+        playSfx('error');
         set({ bargainHint: validation.hint ?? 'Enter a valid amount.' });
         return;
       }
@@ -474,33 +556,43 @@ export const useGameStore = create<GameStore>((set, get) => {
       });
 
       try {
-        let dirResult: { eventId: EventId; narration: string; offline: boolean } | null = null;
-        if (evalRes.decision === 'accept') {
-          dirResult = await askDirectorForTransport(prev, 'own');
-        }
-
-        const next = applyChoice(prev, {
+        const dryNext = applyChoice(prev, {
           type: 'BARGAIN_OFFER',
           offer: validation.value,
           message,
-          nextEventId: dirResult?.eventId,
         });
-        if (next === prev) return;
+        if (dryNext === prev) return;
 
         // 2. AI voices the engine's fixed decision and classifies player tone
-        const res = await requestNpcReply(
-          {
-            npcId: 'raju',
-            persona: NPCS.raju.persona,
-            situation: `Auto bargaining. Player offered ₹${validation.value}.`,
-            decision: evalRes.decision,
-            price: evalRes.price,
-            turn: evalRes.bargain.turn,
-            memory: next.memory,
-            playerText: message,
-          },
-          fb,
-        );
+        //    (and when accepted, Director picks/narrates the complication in parallel using post-fare state)
+        const [dirResult, res] = await Promise.all([
+          evalRes.decision === 'accept'
+            ? askDirectorForTransport(dryNext, 'own')
+            : Promise.resolve(null),
+          requestNpcReply(
+            {
+              npcId: 'raju',
+              persona: NPCS.raju.persona,
+              situation: `Auto bargaining. Player offered ₹${validation.value}.`,
+              decision: evalRes.decision,
+              price: evalRes.price,
+              turn: evalRes.bargain.turn,
+              memory: dryNext.memory,
+              playerText: message,
+            },
+            fb,
+          ),
+        ]);
+
+        const next = dirResult
+          ? applyChoice(prev, {
+              type: 'BARGAIN_OFFER',
+              offer: validation.value,
+              message,
+              nextEventId: dirResult.eventId,
+            })
+          : dryNext;
+        if (next === prev) return;
 
         // 3. Tone applies to NEXT turn's floor and records polite_to_raju / rude_to_raju
         const withTone = applyChoice(next, {
@@ -515,13 +607,11 @@ export const useGameStore = create<GameStore>((set, get) => {
               ? 'happy'
               : 'neutral';
 
-        const extraEventLine = dirResult ? ` — ${dirResult.narration}` : '';
-
         commit(
           withTone,
           {
             npcId: 'raju',
-            line: `${res.data.reply}${extraEventLine}`,
+            line: res.data.reply,
             mood,
             tone: res.data.tone,
             offline: res.offline,
@@ -530,6 +620,15 @@ export const useGameStore = create<GameStore>((set, get) => {
             ? { eventNarration: dirResult.narration, eventOffline: dirResult.offline }
             : undefined,
         );
+        if (dirResult) {
+          playSfx('cash');
+          playSfx('auto_horn', 0.85);
+          playEventSfx(dirResult.eventId);
+        } else if (evalRes.decision === 'annoyed') {
+          playSfx('error', 0.7);
+        } else {
+          playSfx('click');
+        }
       } finally {
         set({ aiBusy: false, actionLock: false });
       }
@@ -551,19 +650,22 @@ export const useGameStore = create<GameStore>((set, get) => {
       });
 
       try {
-        const dir = await askDirectorForTransport(prev, 'own');
+        const dir = await askDirectorForTransport(dryRun, 'own');
         const next = applyChoice(prev, {
           type: 'BARGAIN_ACCEPT_FINAL',
           nextEventId: dir.eventId,
         });
         if (next === prev || !next.eventId) return;
+        playSfx('cash');
+        playSfx('auto_horn', 0.85);
+        playEventSfx(next.eventId);
         commit(
           next,
           {
             npcId: 'raju',
-            line: `₹${finalPrice} done! Chalo fast. ${dir.narration}`,
+            line: `₹${finalPrice} done! Chalo fast.`,
             mood: 'neutral',
-            offline: dir.offline,
+            offline: false,
           },
           { eventNarration: dir.narration, eventOffline: dir.offline, bargainHint: null },
         );
@@ -577,9 +679,10 @@ export const useGameStore = create<GameStore>((set, get) => {
         const prev = get().state;
         const next = applyChoice(prev, { type: 'BARGAIN_WALK_AWAY' });
         if (next === prev) return;
+        playSfx('footstep');
         commit(
           next,
-          { npcId: 'raju', line: getRajuWalkAwayLine(), mood: 'annoyed', offline: true },
+          { npcId: 'raju', line: getRajuWalkAwayLine(), mood: 'annoyed', offline: false },
           { bargainHint: null },
         );
       }),
@@ -589,11 +692,15 @@ export const useGameStore = create<GameStore>((set, get) => {
         const prev = get().state;
         const next = applyChoice(prev, { type: 'CHOOSE_EVENT_OPTION', optionId });
         if (next === prev) return;
+        if (next.money < prev.money) playSfx('cash');
+        else if (optionId === 'check_map') playSfx('saathi_ping');
+        else if (optionId === 'footbridge' || optionId === 'push' || optionId === 'walk_gali') playSfx('footstep');
+        else playSfx('click');
         commit(next, {
           npcId: 'sharma',
           line: getChaiFallback('intro', next.eventId === 'sudden_rain'),
           mood: 'happy',
-          offline: true,
+          offline: false,
         });
       }),
 
@@ -602,11 +709,12 @@ export const useGameStore = create<GameStore>((set, get) => {
         const prev = get().state;
         const next = applyChoice(prev, { type: 'BUY_CHAI' });
         if (next === prev) return;
+        playSfx('chai_pour');
         commit(next, {
           npcId: 'sharma',
           line: getChaiFallback('bought', next.eventId === 'sudden_rain'),
           mood: 'happy',
-          offline: true,
+          offline: false,
         });
       }),
 
@@ -615,11 +723,12 @@ export const useGameStore = create<GameStore>((set, get) => {
         const prev = get().state;
         const next = applyChoice(prev, { type: 'ASK_SHARMA' });
         if (next === prev) return;
+        playSfx('shortcut_found');
         commit(next, {
           npcId: 'sharma',
           line: getChaiFallback('shortcut', next.eventId === 'sudden_rain'),
           mood: 'neutral',
-          offline: true,
+          offline: false,
         });
       }),
 
@@ -628,11 +737,12 @@ export const useGameStore = create<GameStore>((set, get) => {
         const prev = get().state;
         const next = applyChoice(prev, { type: 'LEAVE_CHAI' });
         if (next === prev) return;
+        playSfx('footstep');
         commit(next, {
           npcId: 'kaka',
           line: getKakaFallback('intro'),
           mood: 'worried',
-          offline: true,
+          offline: false,
         });
       }),
 
@@ -641,6 +751,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       const prev = get().state;
       const next = applyChoice(prev, { type: 'RESOLVE_KAKA', help });
       if (next === prev) return;
+      playSfx(help ? 'kaka_help' : 'kaka_ignore');
 
       const fbLine = getKakaFallback(help ? 'help' : 'ignore');
       set({ aiBusy: true, actionLock: true });
@@ -682,22 +793,35 @@ export const useGameStore = create<GameStore>((set, get) => {
         const next = applyChoice(prev, { type: 'RESOLVE_LAST_LEG', route });
         if (next === prev) return;
         const status = getGateStatus(next);
+        playSfx(route === 'shortcut' ? 'shortcut_found' : 'footstep');
+        if (status === 'on_time' || status === 'kaka_saves') {
+          playSfx('gate_open', 0.85);
+        } else if (status === 'too_late') {
+          playSfx('gate_lock', 0.9);
+        }
         commit(next, {
           npcId: 'yadav',
           line: getYadavFallback(status),
           mood: status === 'on_time' || status === 'kaka_saves' ? 'happy' : 'strict',
-          offline: true,
+          offline: false,
         });
       }),
 
     submitGatePlea: async (plea) => {
       if (get().actionLock || get().aiBusy) return;
+      const trimmed = plea.trim();
+      if (trimmed.length === 0) {
+        playSfx('error');
+        set({ gatePleaHint: 'Type a quick plea to Guard Yadav first.' });
+        return;
+      }
       const prev = get().state;
-      const next = applyChoice(prev, { type: 'SUBMIT_GATE_PLEA', plea });
+      const next = applyChoice(prev, { type: 'SUBMIT_GATE_PLEA', plea: trimmed });
       if (next === prev) return;
+      playSfx('gate_lock');
 
       const fbLine = getYadavFallback('plea_rejected');
-      set({ aiBusy: true, actionLock: true });
+      set({ aiBusy: true, actionLock: true, gatePleaHint: null });
       commit(next, {
         npcId: 'yadav',
         line: 'Ghadi dekh raha hoon...',
@@ -713,7 +837,7 @@ export const useGameStore = create<GameStore>((set, get) => {
             situation: 'Student arrived between 9:31 and 9:35 AM without helping Kaka. Gate stays SHUT.',
             decision: 'reject',
             memory: next.memory,
-            playerText: plea || 'Sir please gate khol dijiye!',
+            playerText: trimmed,
           },
           { reply: fbLine, tone: 'neutral' },
         );

@@ -1,4 +1,5 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
+import { setRainAmbience } from '../audio/sfx';
 import { BARGAIN_MAX_TURNS } from '../game/bargain';
 import {
   CHAI_COST,
@@ -64,6 +65,7 @@ function BargainPanel() {
 
   const [offerInput, setOfferInput] = useState('120');
   const [messageInput, setMessageInput] = useState('');
+  const [offerShake, setOfferShake] = useState(0);
 
   const { bargain } = state;
   const isFinal = bargain.status === 'final';
@@ -75,6 +77,9 @@ function BargainPanel() {
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     void submitBargain(offerInput, messageInput);
+    if (useGameStore.getState().bargainHint) {
+      setOfferShake((n) => n + 1);
+    }
     setMessageInput('');
   };
 
@@ -130,7 +135,9 @@ function BargainPanel() {
                 type="number"
                 value={offerInput}
                 onChange={(e) => setOfferInput(e.target.value)}
-                className="mt-1 w-full rounded-lg border-2 border-ink bg-white px-3 py-2 text-base font-extrabold"
+                className={`mt-1 w-full rounded-lg border-2 bg-white px-3 py-2 text-base font-extrabold ${
+                  bargainHint ? 'border-brick' : 'border-ink'
+                } ${offerShake > 0 ? (offerShake % 2 === 1 ? 'input-shake-a' : 'input-shake-b') : ''}`}
                 placeholder="120"
               />
             </label>
@@ -186,6 +193,8 @@ export function CenterScene() {
   const resolveKaka = useGameStore((s) => s.resolveKaka);
   const resolveLastLeg = useGameStore((s) => s.resolveLastLeg);
   const submitGatePlea = useGameStore((s) => s.submitGatePlea);
+  const gatePleaHint = useGameStore((s) => s.gatePleaHint);
+  const clearGatePleaHint = useGameStore((s) => s.clearGatePleaHint);
   const enterGate = useGameStore((s) => s.enterGate);
   const eventNarration = useGameStore((s) => s.eventNarration);
   const eventOffline = useGameStore((s) => s.eventOffline);
@@ -193,6 +202,7 @@ export function CenterScene() {
   const aiBusy = useGameStore((s) => s.aiBusy);
 
   const [pleaInput, setPleaInput] = useState('');
+  const [pleaShake, setPleaShake] = useState(0);
 
   if (state.phase === 'transport') {
     const transports = getAvailableTransports(state);
@@ -206,27 +216,18 @@ export function CenterScene() {
           <span className="text-[10px] font-mono text-ink/55">ROUTE 08:10 → 09:30</span>
         </header>
         <div className="space-y-2.5 px-1">
-          {transports.map((t, idx) => {
-            const ownLocked = t.id === 'own' && state.money < 90;
-            return (
-              <TicketButton
-                key={t.id}
-                serial={`TICKET 0${idx + 1} · ${t.id.toUpperCase()}`}
-                title={t.label}
-                subtitle={
-                  ownLocked
-                    ? `Need at least ₹90 to start a bargain (you have ₹${state.money})`
-                    : t.disabled
-                      ? (t.reason ?? 'Unavailable')
-                      : t.notes
-                }
-                stubTop={t.id === 'own' ? 'BARGAIN' : t.costLabel}
-                stubBottom={`${t.minutes}m · ${t.energyDelta}E`}
-                disabled={t.disabled || ownLocked || actionLock || aiBusy}
-                onClick={() => void chooseTransport(t.id)}
-              />
-            );
-          })}
+          {transports.map((t, idx) => (
+            <TicketButton
+              key={t.id}
+              serial={`TICKET 0${idx + 1} · ${t.id.toUpperCase()}`}
+              title={t.label}
+              subtitle={t.disabled ? (t.reason ?? 'Unavailable') : t.notes}
+              stubTop={t.id === 'own' ? 'BARGAIN' : t.costLabel}
+              stubBottom={`${t.minutes}m · ${t.energyDelta}E`}
+              disabled={t.disabled || actionLock || aiBusy}
+              onClick={() => void chooseTransport(t.id)}
+            />
+          ))}
         </div>
       </div>
     );
@@ -428,6 +429,9 @@ export function CenterScene() {
   const onPleaSubmit = (e: FormEvent) => {
     e.preventDefault();
     void submitGatePlea(pleaInput);
+    if (useGameStore.getState().gatePleaHint) {
+      setPleaShake((n) => n + 1);
+    }
   };
 
   return (
@@ -452,10 +456,16 @@ export function CenterScene() {
             type="text"
             maxLength={200}
             value={pleaInput}
-            onChange={(e) => setPleaInput(e.target.value)}
+            onChange={(e) => {
+              setPleaInput(e.target.value);
+              if (gatePleaHint) clearGatePleaHint();
+            }}
             placeholder="Sir bas 2 minute late ho gaya, exam hai..."
-            className="w-full rounded-lg border-2 border-ink bg-white px-3 py-2 text-sm"
+            className={`w-full rounded-lg border-2 bg-white px-3 py-2 text-sm ${
+              gatePleaHint ? 'border-brick' : 'border-ink'
+            } ${pleaShake > 0 ? (pleaShake % 2 === 1 ? 'input-shake-a' : 'input-shake-b') : ''}`}
           />
+          {gatePleaHint && <p className="text-xs font-bold text-brick">{gatePleaHint}</p>}
           <button
             type="submit"
             disabled={actionLock || aiBusy}
@@ -488,12 +498,26 @@ export function CenterScene() {
 
 export function Game() {
   const resetGame = useGameStore((s) => s.resetGame);
-  const rained = useGameStore((s) => s.state.eventId === 'sudden_rain');
+  const rained = useGameStore((s) => {
+    if (s.state.eventId !== 'sudden_rain') return false;
+    return !s.state.log.some((l) => l.text.includes('Took shelter from the sudden rain'));
+  });
+  const forcedRest = useGameStore((s) => s.state.forcedRestOccurred);
+
+  useEffect(() => {
+    setRainAmbience(rained);
+    return () => setRainAmbience(false);
+  }, [rained]);
 
   return (
     <div className="classic-ui relative h-screen max-h-screen overflow-hidden bg-cream text-ink p-3 flex flex-col gap-3">
       {rained && (
         <div className="rain-overlay fixed inset-0 pointer-events-none opacity-25 z-40" />
+      )}
+      {forcedRest && (
+        <div className="fixed left-1/2 top-3 -translate-x-1/2 z-50 rounded-lg border-2 border-ink bg-brick px-3 py-1 text-xs font-extrabold text-cream shadow-[2px_2px_0_#222831]">
+          Exhausted! Forced rest taken (+10m, +20E)
+        </div>
       )}
 
       <header className="relative z-10 flex items-center justify-between rounded-xl border-2 border-ink bg-white px-4 py-2 shadow-[2px_2px_0_#222831]">

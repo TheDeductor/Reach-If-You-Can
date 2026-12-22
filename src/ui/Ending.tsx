@@ -1,6 +1,10 @@
+import { useEffect } from 'react';
+import { playSfx } from '../audio/sfx';
+import { speakNpcLine, stopSpeaking } from '../audio/tts';
 import { ENDINGS } from '../game/endings';
 import { formatTime } from '../game/state';
 import { useGameStore } from '../store/gameStore';
+import { AudioControls } from './AudioToggle';
 
 export function Ending() {
   const state = useGameStore((s) => s.state);
@@ -10,6 +14,20 @@ export function Ending() {
   const resetGame = useGameStore((s) => s.resetGame);
 
   const info = ENDINGS[state.endingId ?? 'gate_band'];
+
+  useEffect(() => {
+    playSfx('stamp_slam');
+    const timer = window.setTimeout(() => {
+      if (info.tone === 'bad') playSfx('ending_bad');
+      else if (info.tone === 'warm') playSfx('ending_warm');
+      else playSfx('ending_good');
+    }, 240);
+    return () => {
+      window.clearTimeout(timer);
+      stopSpeaking();
+    };
+  }, [info.tone, state.endingId]);
+
   const stampColor =
     info.tone === 'bad'
       ? 'border-brick text-brick'
@@ -110,14 +128,33 @@ export function Ending() {
             <div className="text-xs text-ink/65">
               <span className="font-bold uppercase tracking-wider">Invigilator Note:</span>{' '}
               {state.memory.length > 0 ? state.memory.map((t) => t.replace(/_/g, ' ')).join(' · ') : 'No special tags'}
+              {state.forcedRestOccurred && (
+                <span className="ml-2 font-bold text-brick">· Forced rest taken</span>
+              )}
             </div>
-            <button
-              type="button"
-              onClick={resetGame}
-              className="rounded-xl border-2 border-ink bg-auto-green px-6 py-2.5 text-base font-bold text-cream shadow-[3px_3px_0_#222831] hover:translate-x-[1px] hover:translate-y-[1px] cursor-pointer"
-            >
-              Play again
-            </button>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <button
+                type="button"
+                onClick={() =>
+                  speakNpcLine(
+                    'narrator',
+                    `${info.title}. ${report?.headline ?? ''}. ${report?.story ?? info.subtitle}`,
+                    { force: true },
+                  )
+                }
+                className="rounded-lg border-2 border-ink bg-white px-3 py-1.5 text-xs font-bold text-ink shadow-[2px_2px_0_#222831] hover:bg-auto-yellow/35 cursor-pointer"
+              >
+                🔊 Read recap
+              </button>
+              <AudioControls />
+              <button
+                type="button"
+                onClick={resetGame}
+                className="rounded-xl border-2 border-ink bg-auto-green px-6 py-2.5 text-base font-bold text-cream shadow-[3px_3px_0_#222831] hover:translate-x-[1px] hover:translate-y-[1px] cursor-pointer"
+              >
+                Play again
+              </button>
+            </div>
           </footer>
         </div>
       </article>

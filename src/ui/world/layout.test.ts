@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CROSSING_JAM_QUEUE } from './LifeLayer';
 import {
   COLLIDERS,
   LANDMARKS,
@@ -62,6 +63,16 @@ describe('2.5D world geometric integrity', () => {
   it('keeps all NPCs outside building colliders', () => {
     for (const npc of WORLD_NPCS) {
       expect(collidesAny(npc.x, npc.y, 0.2, COLLIDERS), `npc ${npc.id}`).toBe(false);
+    }
+  });
+
+  it('stops the crossing objective and phase blocker strictly before the railway tracks', () => {
+    const crossing = LANDMARKS.find((l) => l.id === 'crossing')!;
+    const blocker = PHASE_BLOCKERS.find((b) => b.spotId === 'crossing')!;
+    expect(roadProgressAlongMain(crossing.x, crossing.y)).toBeLessThan(5.3);
+    expect(blocker.maxRoadIndex).toBeLessThan(5.3);
+    for (const q of CROSSING_JAM_QUEUE) {
+      expect(roadProgressAlongMain(q.x, q.y), `jam queue ${q.id}`).toBeLessThan(5.3);
     }
   });
 

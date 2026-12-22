@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { EventId, MemoryTag, Tone, TransportId } from '../game/state';
 
-export const AI_TIMEOUT_MS = 5000;
+export const AI_TIMEOUT_MS = 7500;
 export const MAX_PLAYER_TEXT_CHARS = 200;
 
 export interface NpcReply {
@@ -115,6 +115,17 @@ const ReportEnvelopeSchema = z.object({
   }),
 });
 
+const FallbackEnvelopeSchema = z.object({
+  ok: z.literal(false),
+  fallback: z.boolean().optional(),
+  reason: z.string().min(1).max(80).optional(),
+});
+
+function extractFallbackReason(payload: unknown): string {
+  const fb = FallbackEnvelopeSchema.safeParse(payload);
+  return fb.success && fb.data.reason ? fb.data.reason : 'fallback_or_bad_schema';
+}
+
 export function sanitizePlayerText(raw: string): string {
   return raw.replace(/\s+/g, ' ').trim().slice(0, MAX_PLAYER_TEXT_CHARS);
 }
@@ -170,7 +181,7 @@ export async function requestNpcReply(
 
   const parsed = NpcEnvelopeSchema.safeParse(res.payload);
   if (!parsed.success) {
-    return { data: fallback, offline: true, reason: 'fallback_or_bad_schema' };
+    return { data: fallback, offline: true, reason: extractFallbackReason(res.payload) };
   }
 
   return { data: parsed.data.data, offline: false };
@@ -194,7 +205,7 @@ export async function requestDirector(
 
   const parsed = DirectorEnvelopeSchema.safeParse(res.payload);
   if (!parsed.success) {
-    return { data: fallback, offline: true, reason: 'fallback_or_bad_schema' };
+    return { data: fallback, offline: true, reason: extractFallbackReason(res.payload) };
   }
 
   if (!eligibleIds.has(parsed.data.data.eventId)) {
@@ -222,7 +233,7 @@ export async function requestSaathi(
 
   const parsed = SaathiEnvelopeSchema.safeParse(res.payload);
   if (!parsed.success) {
-    return { data: fallback, offline: true, reason: 'fallback_or_bad_schema' };
+    return { data: fallback, offline: true, reason: extractFallbackReason(res.payload) };
   }
 
   return { data: parsed.data.data, offline: false };
@@ -246,7 +257,7 @@ export async function requestReport(
 
   const parsed = ReportEnvelopeSchema.safeParse(res.payload);
   if (!parsed.success) {
-    return { data: fallback, offline: true, reason: 'fallback_or_bad_schema' };
+    return { data: fallback, offline: true, reason: extractFallbackReason(res.payload) };
   }
 
   return { data: parsed.data.data, offline: false };
