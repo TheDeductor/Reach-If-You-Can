@@ -85,3 +85,4 @@ export const NPCS: Record<NpcId, NpcProfile> = {
     sampleLine: '8:10 AM. Alarm snooze karna bhaari pad gaya.',
   },
 };
+

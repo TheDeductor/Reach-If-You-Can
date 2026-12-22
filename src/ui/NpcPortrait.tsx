@@ -183,3 +183,4 @@ export function NpcPortrait({ npcId, mood = 'neutral', size = 'md' }: NpcPortrai
     </div>
   );
 }
+

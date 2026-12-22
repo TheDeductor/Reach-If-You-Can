@@ -159,3 +159,4 @@ export function getReportFallback(state: GameState, endingId: EndingId): ReportR
       : 'Tip: Polite bargaining aur Sharma ji ka shortcut har din bacha sakte hain.',
   };
 }
+
